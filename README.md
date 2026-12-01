@@ -1,5 +1,11 @@
 # MoneyPlan
 
+An offline Android planner for monthly budgets, savings, and repayments.
+
+![MoneyPlan preview](screenshots/covers/thumbnail.png)
+
+[Download the Android APK](https://github.com/UranikSejdiu/moneyplan/releases/latest) · [Light screenshots](screenshots/light) · [Dark screenshots](screenshots/dark)
+
 Previously Budget. The display name is MoneyPlan; the existing package, database, backup format, deep links, release tags, signing key, and APK updater filename remain compatible.
 
 Brand assets and editable SVGs live in `assets/branding/`; regenerate with `node scripts/export-branding.cjs`. Both savings deposits and withdrawals, full history, recurring expenses, monthly plans, repayment management, imports, exports, and year closing remain available.
@@ -52,15 +58,11 @@ Restore the existing Hub signing key into ignored `credentials/` files:
 `build/Budget-<version>.apk`. Release builds require these credentials.
 Never change the signing key after distributing the first release.
 
-Workflow: **Android apps** (manual). Select all apps or budget. Clear the publish checkbox
-for APK artifacts; enable it with the universal profile for new Releases after
-all selected builds pass. Pushes and tags do not build automatically.
-Tags: `budget-v<version>`. CI uses the existing Hub `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
-`KEY_ALIAS`, and `KEY_PASSWORD` secrets; no new secrets are needed.
+For signed builds and releases, see [the release guide](.github/RELEASING.md).
 
 Increment package.json, package-lock.json, app.json version, and versionCode
 together. The updater checks only this app's tags and exact APK filename in
-`UranikSejdiu/Personal-Hub`, at startup and on demand from Settings.
+`UranikSejdiu/moneyplan`, at startup and on demand from Settings.
 
 Android 7+ is supported; compile/target SDK is Android 17 (37). Automated tests
 exercise migration, export round trips, recovery, disk/SQL failures, release

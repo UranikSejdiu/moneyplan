@@ -35,7 +35,7 @@ interface GitHubRelease {
   prerelease: boolean;
 }
 
-const REPO = "UranikSejdiu/Personal-Hub";
+const REPO = "UranikSejdiu/moneyplan";
 const APP_ID = "com.uranik.budget";
 const TAG_PREFIX = "budget-v";
 const APK_PREFIX = "Budget";

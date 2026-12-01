@@ -1,0 +1,106 @@
+name: Android
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the signed APK to GitHub Releases
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      apk: ${{ steps.identity.outputs.apk }}
+      tag: ${{ steps.identity.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check app identity and version
+        id: identity
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: node scripts/release-identity.cjs
+      - run: npm ci --prefer-offline --include=dev
+      - run: npm run validate
+      - run: npm run bundle:check
+        env:
+          NODE_ENV: production
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install the React Native Android NDK
+        run: |
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK path is missing}}"
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          ndk_version="$(sed -nE 's/^ndkVersion[[:space:]]*=[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*$/\1/p' node_modules/react-native/gradle/libs.versions.toml)"
+          if [[ ! "$ndk_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Could not read the pinned NDK version from React Native."
+            exit 1
+          fi
+          ndk_dir="$sdk_root/ndk/$ndk_version"
+          ndk_ready() {
+            test -f "$ndk_dir/source.properties" &&
+              test -x "$ndk_dir/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          }
+          for attempt in 1 2 3; do
+            if ndk_ready || { "$sdkmanager" --sdk_root="$sdk_root" --install "ndk;$ndk_version" </dev/null && ndk_ready; }; then
+              exit 0
+            fi
+            echo "::warning::NDK $ndk_version installation failed (attempt $attempt of 3)."
+            if [[ "$attempt" -lt 3 ]]; then sleep "$((attempt * 10))"; fi
+          done
+          echo "::error::Could not install a usable Android NDK $ndk_version."
+          exit 1
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Restore the existing Android signing key
+        env:
+          STORE: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -eu
+          : "${STORE:?Missing signing key}" "${STORE_PASSWORD:?Missing store password}" "${KEY_ALIAS:?Missing alias}" "${KEY_PASSWORD:?Missing key password}"
+          umask 077
+          mkdir -p credentials
+          printf '%s' "$STORE" | base64 --decode > credentials/release-keystore.jks
+          printf 'STORE_PASSWORD=%s\nKEY_ALIAS=%s\nKEY_PASSWORD=%s\n' "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > credentials/keystore.properties
+      - run: npm run build:apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-apk
+          path: build/${{ steps.identity.outputs.apk }}
+          if-no-files-found: error
+          compression-level: 0
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-apk
+          path: release
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK: ${{ needs.build.outputs.apk }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: gh release create "$TAG" "release/$APK" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
