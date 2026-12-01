@@ -41,7 +41,7 @@ const TAG_PREFIX = "budget-v";
 const APK_PREFIX = "Budget";
 const assetName = (version: string) => `Budget-${version}.apk`;
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`;
-const CACHE_KEY = `update_check_cache_v2_${APP_ID}`;
+const CACHE_KEY = `update_check_cache_v3_${APP_ID}`;
 const FETCH_TIMEOUT_MS = 15_000;
 const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const RELEASES_PER_PAGE = 100;
