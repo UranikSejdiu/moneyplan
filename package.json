@@ -1,6 +1,6 @@
 {
   "name": "budget",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "main": "expo-router/entry",
   "dependencies": {
     "@noble/ciphers": "2.4.0",
