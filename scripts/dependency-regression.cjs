@@ -24,7 +24,7 @@ module.exports = async function checkDependencies(root) {
   for (const consumer of ['eslint', '@eslint/config-array', '@eslint/eslintrc', 'eslint-plugin-react', 'eslint-plugin-import']) {
     const requireFromConsumer = createRequire(require.resolve(consumer));
     const match = requireFromConsumer('minimatch');
-    assert.equal(requireFromConsumer('minimatch/package.json').version, '11.0.3');
+    assert.equal(requireFromConsumer('minimatch/package.json').version, '11.0.10');
     assert.equal(match('src/components/NoteCard.tsx', '**/*.{ts,tsx}'), true, consumer);
     assert.equal(match('node_modules/a.js', 'src/**'), false, consumer);
     assert.equal(new match.Minimatch('**/*.tsx').match('src/NoteCard.tsx'), true, consumer);
