@@ -16,7 +16,31 @@ export type CheckResult =
   | { status: "update"; currentVersion: string; latest: UpdateInfo; checkedAt: number }
   | { status: "up-to-date"; currentVersion: string; checkedAt: number }
   | { status: "no-releases"; currentVersion: string; checkedAt: number }
-  | { status: "error"; currentVersion: string; cachedLatest?: UpdateInfo; checkedAt?: number };
+  | { status: "error"; currentVersion: string; cachedLatest?: UpdateInfo; checkedAt?: number; reason?: CheckFailure };
+
+/** Why a check failed, so the app can say what to do next. */
+export type CheckFailure = "offline" | "rate-limit" | "server";
+
+class ReleaseCheckError extends Error {
+  constructor(message: string, readonly reason: CheckFailure) { super(message); }
+}
+
+function checkFailure(error: unknown): CheckFailure {
+  if (error instanceof ReleaseCheckError) return error.reason;
+  // fetch rejects with a TypeError when there is no connection, and aborts on timeout.
+  if (error instanceof TypeError || (error instanceof Error && error.name === "AbortError")) return "offline";
+  return "server";
+}
+
+/** Plain-language status for a failed check. */
+export function checkErrorMessage(result: { reason?: CheckFailure; cachedLatest?: UpdateInfo }): string {
+  const why = result.reason === "offline"
+    ? "Couldn't reach GitHub. Check your internet connection and try again."
+    : result.reason === "rate-limit"
+      ? "GitHub is limiting update checks from this network. Try again in an hour."
+      : "GitHub didn't answer as expected. Try again later.";
+  return result.cachedLatest ? `${why} Showing the update found during the last successful check.` : why;
+}
 
 export interface InstallOptions {
   onProgress?: (percent: number) => void;
@@ -241,16 +265,16 @@ async function performUpdateCheck(): Promise<CheckResult> {
     console.warn("[updater] installed APK cleanup failed:", error);
   }
   const currentVersion = await getCurrentVersion();
-  const cachedOrError = async (): Promise<CheckResult> => {
+  const cachedOrError = async (reason: CheckFailure): Promise<CheckResult> => {
     const cached = await loadCheckCache();
     const age = cached?.checkedAt === undefined ? Infinity : Date.now() - cached.checkedAt;
     // A previous check cannot prove the app is up to date now. Preserve only
     // a recent known newer installer, with an explicit failed-check status.
     if (cached?.status === "update" && cached.currentVersion === currentVersion &&
         age >= 0 && age <= CACHE_MAX_AGE_MS && compareVersions(cached.latest.versionName, currentVersion) > 0) {
-      return { status: "error", currentVersion, cachedLatest: cached.latest, checkedAt: cached.checkedAt };
+      return { status: "error", currentVersion, cachedLatest: cached.latest, checkedAt: cached.checkedAt, reason };
     }
-    return { status: "error", currentVersion };
+    return { status: "error", currentVersion, reason };
   };
   const controller = new AbortController();
   // Cover response bodies and all pages, not only the first response headers.
@@ -263,7 +287,10 @@ async function performUpdateCheck(): Promise<CheckResult> {
         headers: { Accept: "application/vnd.github+json", "Cache-Control": "no-cache" },
         signal: controller.signal,
       });
-      if (response.status !== 200) throw new Error(`Release check failed (${response.status})`);
+      if (response.status !== 200) {
+        const limited = response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0");
+        throw new ReleaseCheckError(`Release check failed (${response.status})`, limited ? "rate-limit" : "server");
+      }
       const data: unknown = JSON.parse(await response.text());
       if (!Array.isArray(data)) throw new Error("Invalid releases response");
       for (const row of data) {
@@ -295,7 +322,7 @@ async function performUpdateCheck(): Promise<CheckResult> {
     return result;
   } catch (error) {
     console.warn("[updater] checkForUpdate failed:", error);
-    return cachedOrError();
+    return cachedOrError(checkFailure(error));
   } finally {
     clearTimeout(timeout);
   }

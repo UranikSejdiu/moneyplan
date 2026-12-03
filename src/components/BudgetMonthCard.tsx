@@ -25,11 +25,13 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
   const colors = useThemeColors();
   const monthName = monthLabel(summary.month);
   const featured = variant === "featured";
-  const primaryAmount = featured ? summary.actualRemaining : summary.remaining;
+  // Lead with what is safe to spend once every bill is paid; money that is in
+  // the account now but already owed to unpaid bills comes second.
+  const primaryAmount = summary.remaining;
   const primaryBalance = formatCurrency(primaryAmount);
-  const plannedBalance = formatCurrency(summary.remaining);
+  const availableBalance = formatCurrency(summary.actualRemaining);
   const unpaid = Math.max(0, summary.outflow - summary.savingsGoal - summary.actualOutflow);
-  const showPlanned = primaryBalance !== plannedBalance;
+  const showAvailable = primaryBalance !== availableBalance;
   const hasUnpaid = unpaid >= 0.005;
   const [menuOpen, setMenuOpen] = useState(false);
   const [internalExpanded, setInternalExpanded] = useState(false);
@@ -46,18 +48,15 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
       <Pressable onPress={onOpen}
         className={cn("min-h-[48px] min-w-0 flex-1 active:opacity-70", featured ? "justify-center" : "flex-row items-center justify-between gap-2")}
         accessible accessibilityRole="button"
-        accessibilityLabel={featured
-          ? `Open budget for ${monthName}, available now ${primaryBalance}`
-          : `Open budget for ${monthName}, left after bills ${primaryBalance}`}>
+        accessibilityLabel={`Open budget for ${monthName}, left after bills ${primaryBalance}`}>
         <Text className={cn("font-semibold text-foreground", featured ? "mb-2 text-xl" : "min-w-0 shrink text-base")}>{monthName}</Text>
-        {featured && <Text className="text-label-medium text-muted-foreground">Available now</Text>}
         <View className={featured ? "" : "max-w-[55%] shrink items-end"}>
-          {!featured && <Text className="text-label-medium text-muted-foreground">Left after bills</Text>}
+          <Text className="text-label-medium text-muted-foreground">Left after bills</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontVariant: ["tabular-nums"] }}
             className={cn("font-semibold", featured ? "text-[34px]" : "text-right text-base", primaryAmount < 0 ? "text-destructive" : "text-foreground")}>
             {primaryBalance}
           </Text>
-          {featured && <Text className="text-label-medium text-muted-foreground">After paid bills and your savings target</Text>}
+          {featured && <Text className="text-label-medium text-muted-foreground">After all bills and your savings target</Text>}
         </View>
       </Pressable>
       <IconButton icon={ChevronDown} className={isExpanded ? "rotate-180" : "rotate-0"}
@@ -68,10 +67,10 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
           accessibilityLabel={`Options for ${monthName}`} accessibilityState={{ expanded: menuOpen }} />
       </View>
     </View>
-    {featured && (showPlanned || hasUnpaid) && <View className="flex-row flex-wrap gap-3 border-t border-border/60 pt-3">
-      {showPlanned && <View className="min-w-[104px] flex-1 gap-0.5">
-        <Text className="text-label-medium text-muted-foreground">Left after bills</Text>
-        <Text style={{ fontVariant: ["tabular-nums"] }} className={cn("text-base font-semibold", summary.remaining < 0 ? "text-destructive" : "text-foreground")}>{plannedBalance}</Text>
+    {featured && (showAvailable || hasUnpaid) && <View className="flex-row flex-wrap gap-3 border-t border-border/60 pt-3">
+      {showAvailable && <View className="min-w-[104px] flex-1 gap-0.5">
+        <Text className="text-label-medium text-muted-foreground">Available now</Text>
+        <Text style={{ fontVariant: ["tabular-nums"] }} className={cn("text-base font-semibold", summary.actualRemaining < 0 ? "text-destructive" : "text-foreground")}>{availableBalance}</Text>
       </View>}
       {hasUnpaid && <View className="min-w-[104px] flex-1 gap-0.5">
         <Text className="text-label-medium text-muted-foreground">Unpaid bills</Text>

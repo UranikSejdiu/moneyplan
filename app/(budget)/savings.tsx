@@ -24,6 +24,7 @@ import {
   type SavingsEntryType,
   type TransactionUpdate,
 } from "../../src/lib/savings";
+import { ensureCurrentAutoDeposit } from "../../src/lib/autoDeposit";
 import { formatCurrency, formatDate } from "../../src/lib/utils";
 import { currencySymbol, useCurrency } from "../../src/lib/currency";
 import { DatePicker } from "../../src/components/DatePicker";
@@ -86,6 +87,7 @@ export default function SavingsScreen() {
     if (!focused.current) return;
     setLoadState("loading");
     try {
+      await ensureCurrentAutoDeposit().catch(() => undefined);
       const [sg, firstPage, years, closable, sum, monthlyBudget] = await Promise.all([
         loadSavingsGoal(),
         listSavingsPage(selectedYear, 0),

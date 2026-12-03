@@ -20,9 +20,15 @@ import {
 
 const THEME_KEY = "app_theme";
 
+/** What the person picked: a fixed theme, or follow the phone. */
+export type ThemePreference = ThemeName | "system";
+
 interface ThemeContextValue {
+  /** The theme in use now. */
   theme: ThemeName;
-  setTheme: (theme: ThemeName) => void;
+  /** The saved choice, which may be "system". */
+  preference: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
   resolvedTheme: "light" | "dark";
 }
 
@@ -30,15 +36,16 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [theme, setThemeState] = useState<ThemeName>(() => {
+  const [preference, setPreferenceState] = useState<ThemePreference>(() => {
     try {
       const stored = getPreferenceSync(THEME_KEY);
-      if (stored === "light" || stored === "dark") return stored;
+      if (stored === "light" || stored === "dark" || stored === "system") return stored;
     } catch {
-      // Preference storage unavailable — fall through to system scheme.
+      // Preference storage unavailable — follow the phone.
     }
-    return systemScheme === "dark" ? "dark" : "light";
+    return "system";
   });
+  const theme: ThemeName = preference === "system" ? (systemScheme === "dark" ? "dark" : "light") : preference;
 
   // Copy the existing preference into portable storage after mounting.
   useEffect(() => {
@@ -51,8 +58,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     colorScheme.set(theme);
   }, [theme]);
 
-  const setTheme = useCallback((next: ThemeName) => {
-    setThemeState(next);
+  const setTheme = useCallback((next: ThemePreference) => {
+    setPreferenceState(next);
     void setPreference(THEME_KEY, next).catch((err) => {
       // Non-critical: theme applies in-memory; persist failure only affects restart.
       console.warn("[theme] failed to persist theme:", err);
@@ -64,8 +71,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     theme === "light" ? "light" : "dark";
 
   const value = useMemo(
-    () => ({ theme, setTheme, resolvedTheme }),
-    [theme, setTheme, resolvedTheme]
+    () => ({ theme, preference, setTheme, resolvedTheme }),
+    [theme, preference, setTheme, resolvedTheme]
   );
 
   return (

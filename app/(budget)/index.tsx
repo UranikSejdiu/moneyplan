@@ -29,6 +29,7 @@ import { BudgetMonthEditor } from "../../src/components/BudgetMonthEditor";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { Button } from "../../src/components/ui/Button";
 import { Card } from "../../src/components/ui/Card";
+import { ensureCurrentAutoDeposit } from "../../src/lib/autoDeposit";
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -53,6 +54,8 @@ export default function DashboardScreen() {
     const request = ++refreshRequest.current;
     setLoadState("loading");
     try {
+      // This month's savings deposit must exist before the total is read.
+      await ensureCurrentAutoDeposit().catch(() => undefined);
       const loans = await loadLoans();
       const [data, savings] = await Promise.all([listMonthSummaries(loans), getSavingsSummary()]);
       if (request !== refreshRequest.current) return;

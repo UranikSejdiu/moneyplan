@@ -37,7 +37,10 @@ export function Button({
 }: ButtonProps) {
   const colors = useThemeColors();
   const appearance = VARIANTS[variant];
-  const foreground = colors[appearance.color];
+  // A filled button that can't be used yet is drawn as an empty outline, so it
+  // never looks pressed or busy.
+  const inactive = disabled && !busy && variant !== "secondary" && variant !== "text";
+  const foreground = inactive ? colors.mutedForeground : colors[appearance.color];
 
   return (
     <Pressable
@@ -49,13 +52,13 @@ export function Button({
       disabled={disabled || busy}
       className={cn(
         "min-h-[48px] flex-row items-center justify-center gap-2 rounded-full px-3.5 py-2 active:opacity-70",
-        appearance.container,
-        (disabled || busy) && "opacity-60",
+        inactive ? "border border-border bg-transparent" : appearance.container,
+        !inactive && (disabled || busy) && "opacity-60",
         className
       )}
     >
       {busy ? <ActivityIndicator size="small" color={foreground} /> : Icon ? <Icon size={16} color={foreground} /> : null}
-      <Text className={cn("shrink text-center text-label-large font-medium", appearance.label)}>{label}</Text>
+      <Text className={cn("shrink text-center text-label-large font-medium", inactive ? "text-muted-foreground" : appearance.label)}>{label}</Text>
     </Pressable>
   );
 }

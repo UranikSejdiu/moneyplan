@@ -48,6 +48,7 @@ function harness(file, overrides = {}, modules = {}) {
     if (id.endsWith('/budget')) return api;
     if (id.endsWith('/repaymentPlans')) return {repaymentForMonth:()=>0,isValidRepaymentInput:()=>true,...modules.repayments};
     if (id.endsWith('/creditCards')) return {installmentEndMonth:()=> '2027-08'};
+    if (id.endsWith('/autoDeposit')) return {ensureCurrentAutoDeposit:async()=>{},...modules.autoDeposit};
     if (id.endsWith('/savings')) return {isClosingMarkerDescription:()=>false,...modules.savings};
     if (id.endsWith('/AnchoredMenu')) return {AnchoredMenu:'AnchoredMenu',useAnchoredMenu:()=>({triggerRef:{current:null},anchor:null,open(){},close(){}})};
     if (id.endsWith('.json')) return {title:'MoneyPlan'};
@@ -209,6 +210,8 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     const withBills = render({ variant: 'featured', summary: { ...paid, remaining: 51.01, outflow: 948.99 } });
     assert.ok(hasText(withBills, 'Left after bills'));
     assert.ok(hasText(withBills, '€51.01'));
+    assert.ok(hasText(withBills, 'Available now'), 'Money in the account now is the secondary figure');
+    assert.ok(hasText(withBills, '€96.01'));
     assert.ok(hasText(withBills, 'Unpaid bills'));
     assert.ok(!hasText(withBills, 'No unpaid bills'));
     const compact = render({});
@@ -372,13 +375,14 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     }
   }
   // Expense paid/recurring toggles and month edits use actual persisted outcomes.
-  for (const [remaining, label] of [[320, '€320 left after bills'], [-25, '€25 short after bills'], [0, '€0 left after bills']]) {
+  for (const [remaining, label, amount] of [[320, 'Left after bills', '€320'], [-25, 'Short after bills', '€25'], [0, 'Left after bills', '€0']]) {
     const h = harness('app/(budget)/budget.tsx', {budget:{id:1,month:'2026-11'},loans:{},loading:false}, {
       budget:{computeMonthSummary:() => ({actualRemaining:500, remaining})},
     });
     const header = find(h.render('default'), node => node.type === 'FlatList').props.ListHeaderComponent;
     assert.ok(nodes(header).some(node => node.props?.children === label));
-    assert.ok(nodes(header).some(node => node.props?.children === '€500'));
+    assert.ok(nodes(header).some(node => node.props?.children === amount));
+    assert.ok(nodes(header).some(node => node.props?.children === '€500 available now'));
   }
   const sample={id:1,budget_id:1,category:'Groceries',amount:25,paid:false,is_recurring:false};
   // Completing a row must never move another checkbox under the user's finger.
@@ -425,8 +429,8 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
       [1, 2, 3], 'The expense header receives both paid and unpaid rows',
     );
     const header = nodes(list().props.ListHeaderComponent);
-    assert.equal(header.filter(node => node.props?.children === 'Available now').length, 1);
-    assert.equal(header.some(node => node.props?.children === 'Left after bills'), false);
+    assert.equal(header.filter(node => node.props?.children === 'Left after bills').length, 1);
+    assert.equal(header.some(node => node.props?.children === 'Available now'), false);
     assert.equal(find(list().props.ListHeaderComponent, node => node.props?.accessibilityLabel === 'Back to months').type, 'IconButton');
     assert.ok(!header.some(node => ['Previous month', 'Next month'].includes(node.props?.accessibilityLabel)));
     find(list().props.ListHeaderComponent, node => node.props?.accessibilityLabel === 'Edit income and savings target').props.onPress();
@@ -523,9 +527,9 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     assert.ok(hasAlert(h,restored?'success':'warning',restored?'Backup imported':'Data imported. Check appearance settings.'));assert.equal(h.state.pending,null);
   }
   for(const status of ['up-to-date','no-releases','error','update']){
-    const h=harness('src/components/UpdateCard.tsx',{}, {'../lib/UpdateContext':{useUpdate:()=>({hasUpdate:false,latest:null,currentVersion:'1.0.0',checking:false,result:null,refresh:async()=>({status,latest:{versionName:'1.1.0'}})})}});
+    const h=harness('src/components/UpdateCard.tsx',{}, {'../lib/updater':{checkErrorMessage:result=>`failed:${result.reason}`,openInstallSettings(){}},'../lib/UpdateContext':{useUpdate:()=>({hasUpdate:false,latest:null,currentVersion:'1.0.0',checking:false,result:null,refresh:async()=>({status,reason:'offline',latest:{versionName:'1.1.0'}})})}});
     find(h.render('UpdateCard'),n=>n.props?.accessibilityLabel==='Check for updates').props.onPress();await settle();
-    const [kind,message]={ 'up-to-date':['success','You\'re up to date'],'no-releases':['info','No installable release is available yet'],error:['error','Failed to check for updates'],update:['success','New version 1.1.0 is available.']}[status];
+    const [kind,message]={ 'up-to-date':['success','You\'re up to date'],'no-releases':['info','No installable release is available yet'],error:['error','failed:offline'],update:['success','New version 1.1.0 is available.']}[status];
     assert.ok(hasAlert(h,kind,message));
   }
   console.log(`Alert and navigation checks passed: SDK tab redirects, existing/new month navigation, ${modalCount} native modal hosts, safe top placement, 1-second timing, accessibility, dialog errors, savings add/edit/delete/year-close, expense saves/paid/recurring, fixed expense and loan/card positions across payment toggles, budget edits, repayment save/delete, backup save/cancel/failure/import, and update-check outcomes.`);

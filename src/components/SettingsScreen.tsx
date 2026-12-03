@@ -22,7 +22,7 @@ function currencyName(code: string): string {
 }
 
 export default function SettingsScreen() {
-  const { theme, setTheme } = useTheme();
+  const { preference, setTheme } = useTheme();
   const colors = useThemeColors();
   const currency = useCurrency();
   const { triggerRef: currencyMenuRef, anchor: currencyMenuAnchor, open: openCurrencyMenu, close: closeCurrencyMenu } = useAnchoredMenu();
@@ -86,12 +86,12 @@ export default function SettingsScreen() {
         <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">
           <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Appearance</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel="Appearance" className="flex-row gap-1 rounded-[24px] border border-border bg-background p-1">
-            {(["light", "dark"] as const).map(value => {
-              const active = theme === value;
-              return <Pressable key={value} accessibilityRole="radio" accessibilityLabel={value === "light" ? "Light" : "Dark"}
+            {(["system", "light", "dark"] as const).map(value => {
+              const active = preference === value;
+              return <Pressable key={value} accessibilityRole="radio" accessibilityLabel={value === "system" ? "System" : value === "light" ? "Light" : "Dark"}
                 accessibilityState={{ checked: active, disabled: busy }} disabled={busy} onPress={() => setTheme(value)}
                 className={`min-h-[48px] min-w-0 flex-1 items-center justify-center rounded-[20px] px-2 py-1 active:opacity-70 ${active ? "bg-secondary-container" : ""} ${busy ? "opacity-60" : ""}`}>
-                <Text className={`text-label-large ${active ? "font-semibold text-on-secondary-container" : "font-medium text-muted-foreground"}`}>{value === "light" ? "Light" : "Dark"}</Text>
+                <Text className={`text-label-large ${active ? "font-semibold text-on-secondary-container" : "font-medium text-muted-foreground"}`}>{value === "system" ? "System" : value === "light" ? "Light" : "Dark"}</Text>
               </Pressable>;
             })}
           </View>

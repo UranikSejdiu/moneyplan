@@ -163,7 +163,7 @@ export async function listSavingsPage(year: number | "all", offset: number, limi
     if (row.kind === "auto") {
       const month = String(row.date);
       return { id: "auto:" + month, kind: "auto", type: "deposit", date: month,
-        amount: Number(row.amount), description: String(row.description || month), rawMonth: month };
+        amount: Number(row.amount), description: String(row.description || "Monthly savings"), rawMonth: month };
     }
     const tx = toTransaction(row);
     return { ...tx, id: "tx:" + tx.id, kind: "tx", description: tx.description || "Transaction", isClosing: row.is_closing === 1 || isClosingMarkerDescription(String(row.description)), rawTx: tx };

@@ -64,7 +64,6 @@ export function ExpenseEditor({ expense, onSave, onClose, onDelete }: {
         {expense && onDelete && <Pressable onPress={onDelete} disabled={busy} accessibilityRole="button" accessibilityLabel="Delete expense" className="mr-auto min-h-[48px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50">
           <Text className="text-label-large font-semibold text-destructive">Delete</Text>
         </Pressable>}
-        <Button variant="text" label="Cancel" disabled={busy} onPress={close} />
         {!expense && <Button variant="secondary" label="Save & add another" disabled={!valid || busy} onPress={() => { void save(true); }} />}
         <Button label="Save" disabled={!valid} busy={busy} onPress={() => { void save(); }} />
       </View>
@@ -84,8 +83,8 @@ export function ExpenseEditor({ expense, onSave, onClose, onDelete }: {
         {!!amount.trim() && !validAmount && <Text accessibilityRole="alert" className="text-xs text-destructive">Enter a non-negative amount with up to two decimal places.</Text>}
       </View>
       <View>
-        <Checkbox checked={paid} disabled={busy} onPress={() => setPaid(value => !value)} accessibilityLabel="Paid off">
-          <Text className="text-sm text-foreground">Paid off</Text>
+        <Checkbox checked={paid} disabled={busy} onPress={() => setPaid(value => !value)} accessibilityLabel="Already paid">
+          <Text className="text-sm text-foreground">Already paid</Text>
         </Checkbox>
         <Checkbox checked={recurring} disabled={busy} onPress={() => setRecurring(value => !value)} accessibilityLabel="Recurring">
           <Text className="text-sm text-foreground">Recurring</Text>

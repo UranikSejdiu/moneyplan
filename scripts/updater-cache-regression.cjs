@@ -57,7 +57,7 @@ module.exports = async function verifyUpdaterCache(root, { tagPrefix = 'v', apkP
   vm.runInNewContext(js, {
     module, exports: module.exports,
     require: name => { assert.ok(name in mocks, `Unexpected dependency: ${name}`); return mocks[name]; },
-    Error, URL, AbortController,
+    Error, TypeError, URL, AbortController,
     setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
     clearTimeout: id => timers.delete(id),
     console: { warn: (...args) => warnings.push(args) },
@@ -77,6 +77,23 @@ module.exports = async function verifyUpdaterCache(root, { tagPrefix = 'v', apkP
   for (const uri of [old, installed, ...protectedFiles]) files.set(uri, 100);
   const result = await updater.checkForUpdate();
   assert.equal(result.status, 'error');
+  assert.equal(result.reason, 'server', 'An unexpected failure is reported as a GitHub problem');
+  {
+    // Each failure names its cause, so Settings can say what to do next.
+    const original = api;
+    api = async () => { throw new TypeError('Network request failed'); };
+    assert.equal((await updater.checkForUpdate()).reason, 'offline');
+    api = async () => ({ status: 403, headers: { get: name => name === 'x-ratelimit-remaining' ? '0' : null } });
+    assert.equal((await updater.checkForUpdate()).reason, 'rate-limit');
+    api = async () => ({ status: 429, headers: { get: () => null } });
+    assert.equal((await updater.checkForUpdate()).reason, 'rate-limit');
+    api = async () => ({ status: 500, headers: { get: () => null } });
+    assert.equal((await updater.checkForUpdate()).reason, 'server');
+    api = original;
+    assert.match(updater.checkErrorMessage({ reason: 'offline' }), /internet connection/);
+    assert.match(updater.checkErrorMessage({ reason: 'rate-limit' }), /Try again in an hour/);
+    assert.match(updater.checkErrorMessage({ reason: 'server', cachedLatest: {} }), /last successful check/);
+  }
   assert.ok(!files.has(old) && !files.has(installed));
   for (const uri of protectedFiles) assert.ok(files.has(uri), `Must preserve ${uri}`);
 

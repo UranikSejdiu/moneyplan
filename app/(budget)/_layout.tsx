@@ -7,8 +7,7 @@ import { Tabs, useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { NavigationBar } from "../../src/components/NavigationBar";
 import { BUDGET_TABS } from "../../src/hub/tabs";
-import { loadSavingsGoal, loadBudget, currentMonth } from "../../src/lib/budget";
-import { ensureMonthlyAutoDeposit } from "../../src/lib/savings";
+import { ensureCurrentAutoDeposit } from "../../src/lib/autoDeposit";
 import { useThemeColors } from "../../src/lib/theme";
 
 export default function BudgetLayout() {
@@ -18,13 +17,7 @@ export default function BudgetLayout() {
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    void Promise.all([loadSavingsGoal(), loadBudget(currentMonth())])
-      .then(([sg, budget]) => {
-        const target = budget?.savings_goal ?? sg.goal_amount;
-        if (target > 0) {
-          return ensureMonthlyAutoDeposit(target);
-        }
-      })
+    void ensureCurrentAutoDeposit()
       .catch(() => {
         toast.error("Failed to load data.", actionErrorOptions);
       });

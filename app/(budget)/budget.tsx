@@ -462,13 +462,15 @@ export default function BudgetScreen() {
           <View className="gap-3 rounded-[28px] border border-border bg-surface-container p-5">
             <View className="flex-row items-center">
               <View className="min-w-0 flex-1">
-                <Text className="text-label-medium text-muted-foreground">Available now</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontVariant: ["tabular-nums"] }}
-                  className={`text-[34px] font-semibold ${monthSummary.actualRemaining < 0 ? "text-destructive" : "text-foreground"}`}>
-                  {formatCurrency(monthSummary.actualRemaining)}
+                <Text className={`text-label-medium ${monthSummary.remaining < 0 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+                  {monthSummary.remaining < 0 ? "Short after bills" : "Left after bills"}
                 </Text>
-                <Text className={`mt-1 text-sm ${monthSummary.remaining < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                  {`${formatCurrency(Math.abs(monthSummary.remaining))} ${monthSummary.remaining < 0 ? "short" : "left"} after bills`}
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontVariant: ["tabular-nums"] }}
+                  className={`text-[34px] font-semibold ${monthSummary.remaining < 0 ? "text-destructive" : "text-foreground"}`}>
+                  {formatCurrency(Math.abs(monthSummary.remaining))}
+                </Text>
+                <Text className="mt-1 text-sm text-muted-foreground">
+                  {`${formatCurrency(monthSummary.actualRemaining)} available now`}
                 </Text>
               </View>
               <IconButton icon={Pencil} accessibilityLabel="Edit income and savings target" onPress={() => setEditingMonth(true)} />
