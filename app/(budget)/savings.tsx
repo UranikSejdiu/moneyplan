@@ -420,7 +420,7 @@ export default function SavingsScreen() {
         <AnchoredMenu anchor={closingMenuAnchor} onClose={closeClosingMenu} align="start" size="regular" items={closableYears.map(year => ({ key: String(year), label: String(year), selected: closingYear === year, onPress: () => setClosingYear(year) }))} />
       </FormDialog>}
       <FormDialog visible={showModal} busy={saving} onClose={() => setShowModal(false)} title={editingKind === "auto"
-        ? "Edit Auto Deposit" : editingId === null ? "Add entry" : "Edit Entry"}>
+        ? "Edit auto deposit" : editingId === null ? "Add entry" : "Edit entry"}>
           <View pointerEvents={saving ? "none" : "auto"} className="gap-3">
             {modalError ? <Text className="mt-2 text-sm text-destructive">{modalError}</Text> : null}
             <View className="mt-3 gap-3">

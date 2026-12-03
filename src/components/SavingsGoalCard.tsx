@@ -38,7 +38,7 @@ export function SavingsGoalCard({ goalAmount, balance, totalSaved, totalSpent }:
           {goalMet && <View className="flex-row items-center gap-1"><CircleCheck size={12} color={colors.success} /><Text className="text-label-medium font-semibold text-success">Target met</Text></View>}
         </View>
         <View className="h-1.5 overflow-hidden rounded-full bg-secondary-container" accessible accessibilityRole="progressbar"
-          accessibilityLabel="Monthly Savings Target" accessibilityValue={{ min: 0, max: 100, now: progress }}>
+          accessibilityLabel="Monthly savings target" accessibilityValue={{ min: 0, max: 100, now: progress }}>
           <View className={`h-full rounded-full ${goalMet ? "bg-success" : "bg-primary"}`} style={{ width: `${progress}%` }} />
         </View>
       </View>

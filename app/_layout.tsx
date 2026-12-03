@@ -1,8 +1,9 @@
-import { Text } from "../src/components/ui/Typography";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Stack, SplashScreen, useRouter, usePathname } from "expo-router";
+import type { ErrorBoundaryProps } from "expo-router";
+import { AppErrorScreen } from "../src/components/AppErrorScreen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BackHandler, Pressable, View } from "react-native";
+import { BackHandler, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { AppAlerts } from "../src/components/AppAlerts";
@@ -109,21 +110,14 @@ function BootstrapGate() {
 
   if (dbError) {
     return (
-      <View
-        className="flex-1 items-center justify-center bg-background px-page"
-        style={themeVariables}
-      >
-        <Text className="text-base font-semibold text-foreground">Failed to initialize database.</Text>
-        <Text className="mt-2 text-center text-sm text-muted-foreground">{dbError}</Text>
-        <Pressable
-          onPress={retryDb}
-          className="mt-4 rounded-lg bg-primary px-5 py-2.5"
-          accessibilityRole="button"
-          accessibilityLabel="Retry"
-        >
-          <Text className="text-sm font-semibold text-primary-foreground">Retry</Text>
-        </Pressable>
-      </View>
+      <AppErrorScreen
+        title="Couldn't open your data"
+        message="Nothing has been deleted. Try again, and restart the phone if this keeps happening."
+        details={dbError}
+        actionLabel="Try again"
+        onAction={retryDb}
+        themeStyle={themeVariables}
+      />
     );
   }
 
@@ -134,6 +128,19 @@ function BootstrapGate() {
     <UpdateProvider>
       <RootLayoutInner />
     </UpdateProvider>
+  );
+}
+
+/** Shown instead of closing the app when a screen fails to render. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <AppErrorScreen
+      title="Something went wrong"
+      message="Your saved data is safe. Try again to go back to the app."
+      details={error.message}
+      actionLabel="Try again"
+      onAction={() => void retry()}
+    />
   );
 }
 

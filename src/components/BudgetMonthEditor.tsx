@@ -95,7 +95,7 @@ export function BudgetMonthEditor({ initialMonth, budget, onSave, onClose }: {
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 12 }}>
               {loading ? <ActivityIndicator color={colors.primary} /> : <>
                 <Button variant="secondary" icon={CalendarDays} label={monthLabel(month)} disabled={!!budget || busy} onPress={() => setDatePicker(true)} />
-                {([{ label: "Monthly Income (after tax)", value: income, change: setIncome }, { label: "Monthly Savings Target", value: goal, change: setGoal }]).map((field) =>
+                {([{ label: "Monthly income (after tax)", value: income, change: setIncome }, { label: "Monthly savings target", value: goal, change: setGoal }]).map((field) =>
                   <View key={field.label} className="gap-2">
                     <Text className="text-sm font-semibold text-foreground">{field.label}</Text>
                     <TextInput accessibilityLabel={field.label} value={field.value} onChangeText={field.change} editable={!busy}

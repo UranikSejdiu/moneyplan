@@ -462,7 +462,7 @@ export default function BudgetScreen() {
           <View className="gap-3 rounded-[28px] border border-border bg-surface-container p-5">
             <View className="flex-row items-center">
               <View className="min-w-0 flex-1">
-                <Text className="text-label-medium text-muted-foreground">Current remaining</Text>
+                <Text className="text-label-medium text-muted-foreground">Available now</Text>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontVariant: ["tabular-nums"] }}
                   className={`text-[34px] font-semibold ${monthSummary.actualRemaining < 0 ? "text-destructive" : "text-foreground"}`}>
                   {formatCurrency(monthSummary.actualRemaining)}

@@ -60,10 +60,10 @@ export function MonthlySummarySection({
       <View className="rounded-[24px] border border-border bg-surface p-4">
         <View className="gap-2">
           {[
-            { label: "Monthly Income (after tax)", value: budget.income },
+            { label: "Monthly income (after tax)", value: budget.income },
             { label: "Outgoings", value: summary.outflow },
             { label: "Paid so far", value: summary.actualOutflow },
-            { label: "Planned remaining", value: remaining },
+            { label: "Left after bills", value: remaining },
           ].map(row =>
             <View key={row.label} className="flex-row flex-wrap justify-between gap-2"><Text className="text-body-medium text-muted-foreground">{row.label}</Text><Text style={{ fontVariant: ["tabular-nums"] }} className={`text-body-medium font-semibold ${row.value < 0 ? "text-destructive" : "text-foreground"}`}>{formatCurrency(row.value)}</Text></View>)}
         </View>
@@ -79,7 +79,7 @@ export function MonthlySummarySection({
           </TableHeader>
           <TableBody>
             {c.loanPayment > 0 && <TableRow className="border-t-0 px-0 py-1">
-              <TableCell numberOfLines={1} className="flex-1 text-chart-1">Loan Payment</TableCell>
+              <TableCell numberOfLines={1} className="flex-1 text-chart-1">Loan payment</TableCell>
               <TableCell className="w-[72] text-right text-chart-1">{formatCurrency(c.loanPayment)}</TableCell>
               <View className="w-[72] flex-row items-center justify-end gap-1">
                 <Text numberOfLines={1} className={`text-sm ${budget.loan_paid ? "font-semibold text-chart-1" : "text-foreground"}`}>
@@ -91,7 +91,7 @@ export function MonthlySummarySection({
 
             {c.cards.filter((card) => card.payment > 0).map(({ slot, card, payment, paid, actual }) => (
             <TableRow key={slot} className="border-t-0 px-0 py-1">
-              <TableCell numberOfLines={1} className="flex-1 text-chart-2">{card.name || (slot === 1 ? "Credit Card Payment" : "Second Credit Card")}</TableCell>
+              <TableCell numberOfLines={1} className="flex-1 text-chart-2">{card.name || (slot === 1 ? "Credit card payment" : "Second credit card")}</TableCell>
               <TableCell className="w-[72] text-right text-chart-2">{formatCurrency(payment)}</TableCell>
               <View className="w-[72] flex-row items-center justify-end gap-1">
                 <Text numberOfLines={1} className={`text-sm ${paid ? "font-semibold text-chart-2" : "text-foreground"}`}>
@@ -112,7 +112,7 @@ export function MonthlySummarySection({
             </TableRow>)}
 
             <TableRow className="border-t-0 px-0 py-1">
-              <TableCell numberOfLines={1} className="flex-1 text-chart-3">Total Custom Expenses</TableCell>
+              <TableCell numberOfLines={1} className="flex-1 text-chart-3">Total custom expenses</TableCell>
               <TableCell className="w-[72] text-right text-chart-3">{formatCurrency(c.totalExpenses)}</TableCell>
               <View className="w-[72] flex-row items-center justify-end gap-1">
                 <Text numberOfLines={1} className={`text-sm ${c.paidExpenses > 0 ? "font-semibold text-chart-3" : "text-foreground"}`}>
@@ -159,7 +159,7 @@ export function MonthlySummarySection({
       {savingsGoal > 0 && expanded && (
         <View className="mt-3 rounded-lg bg-muted/60 p-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm text-muted-foreground">Monthly Savings Target</Text>
+            <Text className="text-sm text-muted-foreground">Monthly savings target</Text>
             {goalMet && (
               <View className="flex-row items-center gap-1">
                 <CircleCheck size={14} color={colors.success} />

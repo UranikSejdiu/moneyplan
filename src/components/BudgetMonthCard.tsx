@@ -39,7 +39,7 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
     { label: "Income", value: summary.income },
     { label: "Outgoings", value: summary.outflow },
     { label: "Paid so far", value: summary.actualOutflow },
-    ...(!featured ? [{ label: "Current remaining", value: summary.actualRemaining }] : []),
+    ...(!featured ? [{ label: "Available now", value: summary.actualRemaining }] : []),
   ];
   return <Card className={cn("gap-3", featured ? "rounded-[28px] bg-surface-container-high p-5" : "border-border/60 py-2 pl-4 pr-2")}>
     <View className={cn("flex-row", featured ? "items-start" : "items-center")}>
@@ -47,16 +47,17 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
         className={cn("min-h-[48px] min-w-0 flex-1 active:opacity-70", featured ? "justify-center" : "flex-row items-center justify-between gap-2")}
         accessible accessibilityRole="button"
         accessibilityLabel={featured
-          ? `Open budget for ${monthName}, current remaining ${primaryBalance}`
-          : `Open budget for ${monthName}, planned remaining ${primaryBalance}`}>
+          ? `Open budget for ${monthName}, available now ${primaryBalance}`
+          : `Open budget for ${monthName}, left after bills ${primaryBalance}`}>
         <Text className={cn("font-semibold text-foreground", featured ? "mb-2 text-xl" : "min-w-0 shrink text-base")}>{monthName}</Text>
-        {featured && <Text className="text-label-medium text-muted-foreground">Current remaining</Text>}
+        {featured && <Text className="text-label-medium text-muted-foreground">Available now</Text>}
         <View className={featured ? "" : "max-w-[55%] shrink items-end"}>
-          {!featured && <Text className="text-label-medium text-muted-foreground">Planned remaining</Text>}
+          {!featured && <Text className="text-label-medium text-muted-foreground">Left after bills</Text>}
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontVariant: ["tabular-nums"] }}
             className={cn("font-semibold", featured ? "text-[34px]" : "text-right text-base", primaryAmount < 0 ? "text-destructive" : "text-foreground")}>
             {primaryBalance}
           </Text>
+          {featured && <Text className="text-label-medium text-muted-foreground">After paid bills and your savings target</Text>}
         </View>
       </Pressable>
       <IconButton icon={ChevronDown} className={isExpanded ? "rotate-180" : "rotate-0"}
@@ -69,7 +70,7 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
     </View>
     {featured && (showPlanned || hasUnpaid) && <View className="flex-row flex-wrap gap-3 border-t border-border/60 pt-3">
       {showPlanned && <View className="min-w-[104px] flex-1 gap-0.5">
-        <Text className="text-label-medium text-muted-foreground">Planned remaining</Text>
+        <Text className="text-label-medium text-muted-foreground">Left after bills</Text>
         <Text style={{ fontVariant: ["tabular-nums"] }} className={cn("text-base font-semibold", summary.remaining < 0 ? "text-destructive" : "text-foreground")}>{plannedBalance}</Text>
       </View>}
       {hasUnpaid && <View className="min-w-[104px] flex-1 gap-0.5">

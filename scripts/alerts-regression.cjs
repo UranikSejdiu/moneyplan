@@ -207,15 +207,15 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     assert.ok(hasText(featured, 'No unpaid bills'));
     assert.equal(nodes(featured).filter(node => node.props?.children === '€96.01').length, 1);
     const withBills = render({ variant: 'featured', summary: { ...paid, remaining: 51.01, outflow: 948.99 } });
-    assert.ok(hasText(withBills, 'Planned remaining'));
+    assert.ok(hasText(withBills, 'Left after bills'));
     assert.ok(hasText(withBills, '€51.01'));
     assert.ok(hasText(withBills, 'Unpaid bills'));
     assert.ok(!hasText(withBills, 'No unpaid bills'));
     const compact = render({});
-    assert.ok(!hasText(compact, 'Current remaining'));
-    assert.ok(hasText(compact, 'Planned remaining'));
+    assert.ok(!hasText(compact, 'Available now'));
+    assert.ok(hasText(compact, 'Left after bills'));
     find(compact, node => node.props?.accessibilityLabel === 'Expand').props.onPress();
-    assert.ok(hasText(render({}), 'Current remaining'));
+    assert.ok(hasText(render({}), 'Available now'));
   }
   // Every native modal owns an alert host; a root-only host is hidden on Android.
   const componentRoot=path.join(root,'src/components');
@@ -425,8 +425,8 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
       [1, 2, 3], 'The expense header receives both paid and unpaid rows',
     );
     const header = nodes(list().props.ListHeaderComponent);
-    assert.equal(header.filter(node => node.props?.children === 'Current remaining').length, 1);
-    assert.equal(header.some(node => node.props?.children === 'Planned remaining'), false);
+    assert.equal(header.filter(node => node.props?.children === 'Available now').length, 1);
+    assert.equal(header.some(node => node.props?.children === 'Left after bills'), false);
     assert.equal(find(list().props.ListHeaderComponent, node => node.props?.accessibilityLabel === 'Back to months').type, 'IconButton');
     assert.ok(!header.some(node => ['Previous month', 'Next month'].includes(node.props?.accessibilityLabel)));
     find(list().props.ListHeaderComponent, node => node.props?.accessibilityLabel === 'Edit income and savings target').props.onPress();

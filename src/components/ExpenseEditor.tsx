@@ -31,7 +31,7 @@ export function ExpenseEditor({ expense, onSave, onClose, onDelete }: {
   useEffect(() => {
     if (!busy && focusAfterSave.current) {
       focusAfterSave.current = false;
-      amountInput.current?.focus();
+      categoryInput.current?.focus();
     }
   }, [busy]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -64,29 +64,33 @@ export function ExpenseEditor({ expense, onSave, onClose, onDelete }: {
         {expense && onDelete && <Pressable onPress={onDelete} disabled={busy} accessibilityRole="button" accessibilityLabel="Delete expense" className="mr-auto min-h-[48px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50">
           <Text className="text-label-large font-semibold text-destructive">Delete</Text>
         </Pressable>}
+        <Button variant="text" label="Cancel" disabled={busy} onPress={close} />
         {!expense && <Button variant="secondary" label="Save & add another" disabled={!valid || busy} onPress={() => { void save(true); }} />}
         <Button label="Save" disabled={!valid} busy={busy} onPress={() => { void save(); }} />
       </View>
     }>
-      <View className="gap-[7px]"><Text className="text-[13px] font-semibold text-foreground">{`Amount (${currencySymbol()})`}</Text>
-        <TextInput ref={amountInput} value={amount} onChangeText={setAmount} editable={!busy} keyboardType="decimal-pad" selectTextOnFocus autoFocus={!expense}
-          returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => categoryInput.current?.focus()}
-          accessibilityLabel="Amount" placeholder="0.00" placeholderTextColor={colors.mutedForeground} className={inputClass} />
-        {!!amount.trim() && !validAmount && <Text accessibilityRole="alert" className="text-xs text-destructive">Enter a non-negative amount with up to two decimal places.</Text>}
-      </View>
-      <View className="gap-[7px]"><Text className="text-[13px] font-semibold text-foreground">Expense</Text>
-        <TextInput ref={categoryInput} value={category} onChangeText={setCategory} editable={!busy} maxLength={100}
-          accessibilityLabel="Expense" placeholderTextColor={colors.mutedForeground} className={inputClass} />
+      <View className="gap-[7px]"><Text className="text-[13px] font-semibold text-foreground">Name</Text>
+        <TextInput ref={categoryInput} value={category} onChangeText={setCategory} editable={!busy} maxLength={100} autoFocus={!expense}
+          returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => amountInput.current?.focus()}
+          accessibilityLabel="Name" placeholderTextColor={colors.mutedForeground} className={inputClass} />
       </View>
       {!expense && <View className="flex-row flex-wrap gap-2">
         {(["Groceries", "Transport", "Bills", "Other"] as const).map(category => <Pressable key={category} disabled={busy} onPress={() => setCategory(category)} accessibilityRole="button" accessibilityLabel={category} className="min-h-[44px] justify-center rounded-[8px] bg-secondary-container px-3 active:opacity-70"><Text className="text-label-medium font-medium text-on-secondary-container">{category}</Text></Pressable>)}
       </View>}
-      <Checkbox checked={paid} disabled={busy} onPress={() => setPaid(value => !value)} accessibilityLabel="Paid off">
-        <Text className="text-sm text-foreground">Paid off</Text>
-      </Checkbox>
-      <Checkbox checked={recurring} disabled={busy} onPress={() => setRecurring(value => !value)} accessibilityLabel="Recurring">
-        <Text className="text-sm text-foreground">Recurring</Text>
-      </Checkbox>
+      <View className="gap-[7px]"><Text className="text-[13px] font-semibold text-foreground">{`Amount (${currencySymbol()})`}</Text>
+        <TextInput ref={amountInput} value={amount} onChangeText={setAmount} editable={!busy} keyboardType="decimal-pad" selectTextOnFocus
+          returnKeyType="done" onSubmitEditing={() => { void save(); }}
+          accessibilityLabel="Amount" placeholder="0.00" placeholderTextColor={colors.mutedForeground} className={inputClass} />
+        {!!amount.trim() && !validAmount && <Text accessibilityRole="alert" className="text-xs text-destructive">Enter a non-negative amount with up to two decimal places.</Text>}
+      </View>
+      <View>
+        <Checkbox checked={paid} disabled={busy} onPress={() => setPaid(value => !value)} accessibilityLabel="Paid off">
+          <Text className="text-sm text-foreground">Paid off</Text>
+        </Checkbox>
+        <Checkbox checked={recurring} disabled={busy} onPress={() => setRecurring(value => !value)} accessibilityLabel="Recurring">
+          <Text className="text-sm text-foreground">Recurring</Text>
+        </Checkbox>
+      </View>
       {error && <Text accessibilityRole="alert" className="text-xs text-destructive">Failed to update expense.</Text>}
     </FormDialog>
     <ConfirmDialog visible={discard} title="Discard changes?" message="Your changes to this expense have not been saved." confirmLabel="Discard changes" cancelLabel="Keep editing" onClose={() => setDiscard(false)} onConfirm={onClose} />
