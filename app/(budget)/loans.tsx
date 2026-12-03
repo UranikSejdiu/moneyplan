@@ -16,6 +16,7 @@ import { addMonths, currentMonth } from "../../src/lib/budget";
 import { installmentEndMonth } from "../../src/lib/creditCards";
 import { MAX_LOAN_AMOUNT, MAX_LOAN_ANNUAL_RATE, MAX_LOAN_TERM_MONTHS } from "../../src/lib/calculations";
 import { formatCurrency } from "../../src/lib/utils";
+import { currencySymbol, useCurrency } from "../../src/lib/currency";
 import { isValidRepaymentInput, listRepaymentPlans, removeRepaymentPlan, repaymentForMonth, saveRepaymentPlan, type RepaymentInput, type RepaymentKind, type RepaymentPlan } from "../../src/lib/repaymentPlans";
 
 function emptyPlan(kind: RepaymentKind): RepaymentInput {
@@ -24,6 +25,7 @@ function emptyPlan(kind: RepaymentKind): RepaymentInput {
 
 export default function LoansScreen() {
   const colors = useThemeColors();
+  useCurrency();
   const [plans, setPlans] = useState<RepaymentPlan[]>([]);
   const [draft, setDraft] = useState<RepaymentInput | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -137,7 +139,7 @@ export default function LoansScreen() {
       <View pointerEvents={saving ? "none" : "auto"} accessibilityState={{ busy: saving }} className="gap-3">
           <View><Text className="mb-[7px] text-[13px] font-semibold text-foreground">Name</Text><TextInput value={draft.name} onChangeText={(name) => update({ name })} maxLength={100} placeholder="e.g. Car loan or phone payment" placeholderTextColor={colors.mutedForeground} className="min-h-[48px] rounded-lg border border-outline px-3 text-base focus:border-primary text-foreground" /></View>
           <Text className="text-sm text-muted-foreground">{draft.kind === "card" ? "Each installment is tracked separately and split evenly over the payment months." : "Enter a monthly payment, or an amount and interest rate to calculate one."}</Text>
-          <View><Text className="mb-[7px] text-[13px] font-semibold text-foreground">{draft.kind === "card" ? "Total amount (€)" : "Loan Amount (€)"}</Text><NumberInput value={draft.amount} onValidityChange={(valid) => setFieldValidity("amount", valid)} onChange={(amount) => update({ amount })} decimals={2} min={0} max={MAX_LOAN_AMOUNT} placeholder="0.00" /></View>
+          <View><Text className="mb-[7px] text-[13px] font-semibold text-foreground">{`${draft.kind === "card" ? "Total amount" : "Loan Amount"} (${currencySymbol()})`}</Text><NumberInput value={draft.amount} onValidityChange={(valid) => setFieldValidity("amount", valid)} onChange={(amount) => update({ amount })} decimals={2} min={0} max={MAX_LOAN_AMOUNT} placeholder="0.00" /></View>
           {(draft.kind === "loan" || draft.unbounded) && <>
             <View><Text className="mb-[7px] text-[13px] font-semibold text-foreground">Monthly Payment</Text><NumberInput value={draft.payment} onValidityChange={(valid) => setFieldValidity("payment", valid)} onChange={(payment) => update({ payment })} decimals={2} min={0} max={MAX_LOAN_AMOUNT} placeholder="0.00" /></View>
             {draft.kind === "loan" && <View><Text className="mb-[7px] text-[13px] font-semibold text-foreground">Interest Rate (%/yr)</Text><NumberInput value={draft.apr} onValidityChange={(valid) => setFieldValidity("apr", valid)} onChange={(apr) => update({ apr })} decimals={2} min={0} max={MAX_LOAN_ANNUAL_RATE} placeholder="0" /></View>}

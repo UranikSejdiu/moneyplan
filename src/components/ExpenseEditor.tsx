@@ -4,6 +4,7 @@ import { Pressable, View, type TextInputInstance } from "react-native";
 import type { Expense, ExpenseDraft } from "../lib/budget";
 import { parseNumberInput } from "../lib/numberInput";
 import { useThemeColors } from "../lib/theme";
+import { currencySymbol } from "../lib/currency";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Button } from "./ui/Button";
 import { Checkbox } from "./ui/Checkbox";
@@ -60,14 +61,14 @@ export function ExpenseEditor({ expense, onSave, onClose, onDelete }: {
   return <>
     <FormDialog title={expense ? "Edit expense" : "Add expense"} busy={busy} onClose={close} footer={
       <View className="flex-row flex-wrap items-center justify-end gap-2">
-        {expense && onDelete && <Pressable onPress={onDelete} disabled={busy} accessibilityRole="button" accessibilityLabel="Delete expense?" className="mr-auto min-h-[48px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50">
+        {expense && onDelete && <Pressable onPress={onDelete} disabled={busy} accessibilityRole="button" accessibilityLabel="Delete expense" className="mr-auto min-h-[48px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50">
           <Text className="text-label-large font-semibold text-destructive">Delete</Text>
         </Pressable>}
         {!expense && <Button variant="secondary" label="Save & add another" disabled={!valid || busy} onPress={() => { void save(true); }} />}
         <Button label="Save" disabled={!valid} busy={busy} onPress={() => { void save(); }} />
       </View>
     }>
-      <View className="gap-[7px]"><Text className="text-[13px] font-semibold text-foreground">Amount (€)</Text>
+      <View className="gap-[7px]"><Text className="text-[13px] font-semibold text-foreground">{`Amount (${currencySymbol()})`}</Text>
         <TextInput ref={amountInput} value={amount} onChangeText={setAmount} editable={!busy} keyboardType="decimal-pad" selectTextOnFocus autoFocus={!expense}
           returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => categoryInput.current?.focus()}
           accessibilityLabel="Amount" placeholder="0.00" placeholderTextColor={colors.mutedForeground} className={inputClass} />

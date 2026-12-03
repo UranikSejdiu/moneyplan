@@ -11,13 +11,21 @@ import { UpdateCard } from "./UpdateCard";
 import { BackupPasswordDialog } from "./BackupPasswordDialog";
 import { decryptBackup, isEncryptedBackup } from "../lib/backupCrypto";
 import { useTheme, useThemeColors } from "../lib/theme";
-import { ChevronRight, Settings } from "./AppIcons";
+import { ChevronDown, ChevronRight, Settings } from "./AppIcons";
+import { AnchoredMenu, useAnchoredMenu } from "./ui/AnchoredMenu";
+import { SUPPORTED_CURRENCIES, setCurrency, useCurrency } from "../lib/currency";
 import { exportBackupToFile, importBackup, previewBackup, readBackupFile } from "../lib/backup";
 import identity from "../appIdentity.json";
+
+function currencyName(code: string): string {
+  return SUPPORTED_CURRENCIES.find(option => option.code === code)?.name ?? code;
+}
 
 export default function SettingsScreen() {
   const { theme, setTheme } = useTheme();
   const colors = useThemeColors();
+  const currency = useCurrency();
+  const { triggerRef: currencyMenuRef, anchor: currencyMenuAnchor, open: openCurrencyMenu, close: closeCurrencyMenu } = useAnchoredMenu();
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const [pending, setPending] = useState<{ json: string; summary: string } | null>(null);
@@ -89,6 +97,18 @@ export default function SettingsScreen() {
           </View>
         </View>
         <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">
+          <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Currency</Text>
+          <Text className="text-body-medium text-muted-foreground">Used to show amounts. Stored amounts are not converted.</Text>
+          <View ref={currencyMenuRef} collapsable={false} className="self-start">
+            <Pressable disabled={busy} onPress={openCurrencyMenu} accessibilityRole="button" accessibilityLabel="Currency"
+              accessibilityValue={{ text: currencyName(currency) }} accessibilityState={{ expanded: currencyMenuAnchor !== null, disabled: busy }}
+              className={`min-h-[48px] flex-row items-center justify-center gap-2 rounded-full bg-secondary-container px-4 active:opacity-70 ${busy ? "opacity-60" : ""}`}>
+              <Text className="shrink text-label-large font-medium text-on-secondary-container">{`${currency} · ${currencyName(currency)}`}</Text>
+              <ChevronDown size={16} color={colors.onSecondaryContainer} />
+            </Pressable>
+          </View>
+        </View>
+        <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">
           <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Backup &amp; restore</Text>
           <View className="flex-row flex-wrap gap-2">
             <Button className="min-w-[104px] flex-1" label="Export" disabled={busy} onPress={() => void run(exportBackupToFile, "Backup saved", "Could not save backup.")} />
@@ -117,6 +137,10 @@ export default function SettingsScreen() {
         </View>
       </View>
     </ScrollView>
+    <AnchoredMenu anchor={currencyMenuAnchor} onClose={closeCurrencyMenu} align="start" size="regular" items={SUPPORTED_CURRENCIES.map(option => ({
+      key: option.code, label: `${option.code} · ${option.name}`, selected: option.code === currency,
+      onPress: () => { void setCurrency(option.code).catch(() => toast.error("Could not save the currency.", actionErrorOptions)); },
+    }))} />
     {encryptedFile && <BackupPasswordDialog onSubmit={submitPassword}
       onClose={() => { if (!locked.current) setEncryptedFile(null); }} />}
     <ConfirmDialog visible={pending !== null} title={`Import ${identity.title} data?`} message={`${pending?.summary ?? ""}\nThis replaces the current records in ${identity.title}.`} error={actionError} confirmLabel="Import" cancelLabel="Cancel" destructive onClose={() => { if (!locked.current) setPending(null); }} onConfirm={confirmImport} />
