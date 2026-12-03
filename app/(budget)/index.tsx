@@ -5,6 +5,7 @@ import { ActivityIndicator, View, FlatList, Pressable, StyleSheet } from "react-
 import { Plus, PiggyBank, ChevronRight } from "../../src/components/AppIcons";
 import { getSavingsSummary } from "../../src/lib/savings";
 import { formatCurrency } from "../../src/lib/utils";
+import { useCurrency } from "../../src/lib/currency";
 import { useRouter, useFocusEffect } from "expo-router";
 import { toast } from "sonner-native";
 
@@ -35,11 +36,12 @@ export default function DashboardScreen() {
   const [savingsBalance, setSavingsBalance] = useState<number | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [monthToDelete, setMonthToDelete] = useState<string | null>(null);
-  const [quickExpense, setQuickExpense] = useState(false);
+  const [quickAdding, setQuickAdding] = useState(false);
   const [creatingMonth, setCreatingMonth] = useState<string | null>(null);
   const refreshRequest = useRef(0);
 
   const colors = useThemeColors();
+  useCurrency();
   const thisMonth = currentMonth();
   const currentSummary = summaries.find((summary) => summary.month === thisMonth);
   const upcoming = summaries.filter(summary => summary.month > thisMonth).reverse();
@@ -138,20 +140,33 @@ export default function DashboardScreen() {
     </View>
   );
 
+  // Quick add never asks for income first: an empty month is created from the
+  // saved salary and savings goal, then the expense editor opens.
+  const quickAddExpense = useCallback(async () => {
+    if (quickAdding) return;
+    if (currentSummary) {
+      router.push(`/(budget)/budget?month=${thisMonth}&addExpense=1`);
+      return;
+    }
+    setQuickAdding(true);
+    try {
+      await createBudgetMonth(thisMonth);
+      router.push(`/(budget)/budget?month=${thisMonth}&addExpense=1`);
+    } catch {
+      toast.error("Could not create this month's budget. Try again.", actionErrorOptions);
+    } finally {
+      setQuickAdding(false);
+    }
+  }, [quickAdding, currentSummary, router, thisMonth]);
+
   const addExpense = (
     <Button
       label="Add expense"
       className="self-start"
       icon={Plus}
-      disabled={creatingMonth !== null}
-      onPress={() => {
-        if (currentSummary) {
-          router.push(`/(budget)/budget?month=${thisMonth}&addExpense=1`);
-        } else {
-          setQuickExpense(true);
-          handleCreateMonth(thisMonth);
-        }
-      }}
+      busy={quickAdding}
+      disabled={creatingMonth !== null || quickAdding}
+      onPress={() => { void quickAddExpense(); }}
     />
   );
 
@@ -197,7 +212,7 @@ export default function DashboardScreen() {
                     label="Create budget"
                     variant="secondary"
                     icon={Plus}
-                    disabled={creatingMonth !== null}
+                    disabled={creatingMonth !== null || quickAdding}
                     onPress={() => handleCreateMonth(thisMonth)}
                   />
                 </View>
@@ -216,12 +231,12 @@ export default function DashboardScreen() {
                 <ChevronRight size={18} color={colors.mutedForeground} />
               </Pressable>
             )}
-            {loadState === "ready" && <Button className="self-start" variant="secondary" icon={Plus} label="Next month" onPress={() => { setQuickExpense(false); handleCreateMonth(addMonths(thisMonth, 1)); }} />}
+            {loadState === "ready" && <Button className="self-start" variant="secondary" icon={Plus} label="Next month" onPress={() => handleCreateMonth(addMonths(thisMonth, 1))} />}
           </View>
         }
       />
 
-      {creatingMonth ? <BudgetMonthEditor initialMonth={creatingMonth} onClose={() => { setCreatingMonth(null); setQuickExpense(false); }}
+      {creatingMonth ? <BudgetMonthEditor initialMonth={creatingMonth} onClose={() => setCreatingMonth(null)}
         onSave={async (month, income, savingsGoal) => {
           const { created } = await createBudgetMonth(month, { income, savingsGoal });
           setCreatingMonth(null);
@@ -230,15 +245,14 @@ export default function DashboardScreen() {
 
             toast.success(`Budget created for ${monthLabel(month, "short")}`);
           }
-          if (quickExpense) { setQuickExpense(false); router.push(`/(budget)/budget?month=${month}&addExpense=1`); }
-          else openBudgetMonth(month);
+          openBudgetMonth(month);
         }} /> : null}
       <ConfirmDialog
         visible={monthToDelete !== null}
         title="Delete"
         message={
           monthToDelete
-            ? `Delete budget for ${monthLabel(monthToDelete, "short")}?`
+            ? `Delete the budget for ${monthLabel(monthToDelete, "short")}? All of this month's expenses are deleted too. This can't be undone.`
             : ""
         }
         confirmLabel="Delete"

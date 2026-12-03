@@ -1,7 +1,7 @@
 import { actionErrorOptions } from "../../src/lib/actionErrorOptions";
 import { Text } from "../../src/components/ui/Typography";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import { View, ScrollView, Keyboard, Pressable, FlatList, type ScrollViewProps } from "react-native";
+import { View, ScrollView, Keyboard, FlatList, type ScrollViewProps } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router";
 import { toast } from "sonner-native";
@@ -33,15 +33,17 @@ import { CustomExpensesHeader, CustomExpenseRow } from "../../src/components/Cus
 import { MonthlySummarySection } from "../../src/components/MonthlySummarySection";
 import { ExpenseEditor } from "../../src/components/ExpenseEditor";
 import { BudgetMonthEditor } from "../../src/components/BudgetMonthEditor";
-import { IconButton } from "../../src/components/ui/Button";
+import { Button, IconButton } from "../../src/components/ui/Button";
 import { ArrowLeft, Pencil } from "../../src/components/AppIcons";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { formatCurrency } from "../../src/lib/utils";
+import { useCurrency } from "../../src/lib/currency";
 
 const renderBudgetScroll = (props: ScrollViewProps) => <KeyboardAwareScrollView {...props} className="flex-1 bg-background" bottomOffset={16} />;
 
 export default function BudgetScreen() {
   const router = useRouter();
+  useCurrency();
   const [editingMonth, setEditingMonth] = useState(false);
   const [confirmCopy, setConfirmCopy] = useState(false);
   const { month: monthParam, addExpense } = useLocalSearchParams<{ month?: string; addExpense?: string }>();
@@ -54,7 +56,6 @@ export default function BudgetScreen() {
   const [budget, setBudget] = useState<Budget | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [expenseEditor, setExpenseEditor] = useState<{ expense?: Expense } | null>(null);
-  const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const expensesRef = useRef<Expense[]>([]);
   useEffect(() => { expensesRef.current = expenses; }, [expenses]);
   const [hasPreviousBudget, setHasPreviousBudget] = useState(false);
@@ -317,7 +318,6 @@ export default function BudgetScreen() {
         } } });
         cancelExpenseUpdate(id);
         setExpenses((curr) => curr.filter((e) => e.id !== id));
-        setExpenseToDelete(null);
         setExpenseEditor(current => current?.expense?.id === id ? null : current);
 
       } catch {
@@ -327,10 +327,11 @@ export default function BudgetScreen() {
     [cancelExpenseUpdate, flushAllExpenseUpdates]
   );
 
-  const askRemoveExpense = useCallback((id: number) => {
-    const expense = expensesRef.current.find((item) => item.id === id);
-    if (expense) setExpenseToDelete(expense);
-  }, []);
+  // Deleting is immediate; the toast's Undo restores the expense, so no
+  // confirmation step is shown first.
+  const removeExpense = useCallback((id: number) => {
+    if (expensesRef.current.some((item) => item.id === id)) void handleRemoveExpense(id);
+  }, [handleRemoveExpense]);
 
   const handleCopyPrevious = useCallback(async () => {
     if (loading) return;
@@ -345,8 +346,9 @@ export default function BudgetScreen() {
       toast.success(
         `Copied data from ${previousMonthLabel}`
       );
-    } catch {
-      toast.error("No previous budget found", actionErrorOptions);
+    } catch (error) {
+      const missing = error instanceof Error && error.message === "Source budget not found";
+      toast.error(missing ? "No previous budget found" : `Could not copy from ${previousMonthLabel}. Try again.`, actionErrorOptions);
     }
   }, [month, previousMonth, previousMonthLabel, loading, flushAllExpenseUpdates]);
 
@@ -384,7 +386,8 @@ export default function BudgetScreen() {
         <ScrollView className="flex-1 bg-background" keyboardDismissMode="on-drag" onTouchStart={() => Keyboard.dismiss()}>
           <View className="w-full items-center gap-4 px-page pb-6 pt-20">
             <Text className="text-center text-sm text-destructive">{loadError}</Text>
-            <Pressable
+            <Button
+              label="Retry"
               onPress={() => {
                 setLoadError(null);
                 setLoading(true);
@@ -398,10 +401,7 @@ export default function BudgetScreen() {
                   }
                 })();
               }}
-              className="rounded-lg bg-primary px-4 py-2"
-            >
-              <Text className="text-sm font-medium text-primary-foreground">Retry</Text>
-            </Pressable>
+            />
           </View>
         </ScrollView>
       );
@@ -416,12 +416,12 @@ export default function BudgetScreen() {
           {[1, 2, 3, 4].map((i) => (
             <View
               key={`skeleton-${i}`}
-              className="space-y-4 rounded-lg border bg-card p-6"
+              className="gap-4 rounded-[24px] border border-border bg-surface p-6"
             >
               <View className="h-5 w-40 animate-pulse rounded bg-muted" />
-              <View className="grid grid-cols-1 gap-3">
+              <View className="gap-3">
                 {[1, 2, 3].map((j) => (
-                  <View key={j} className="space-y-2">
+                  <View key={j} className="gap-2">
                     <View className="h-3 w-24 animate-pulse rounded bg-muted" />
                     <View className="h-9 w-full animate-pulse rounded bg-muted" />
                   </View>
@@ -450,7 +450,7 @@ export default function BudgetScreen() {
       removeClippedSubviews={false}
       renderItem={({ item, index }) => (
         <View className={`border-x border-border bg-surface px-2 ${index === 0 ? "mt-2.5 rounded-t-[24px] border-t" : ""} ${index === expenses.length - 1 ? "rounded-b-[24px] border-b" : ""}`}>
-          <CustomExpenseRow expense={item} isLast={index === expenses.length - 1} onUpdate={handleUpdateExpense} onRemove={askRemoveExpense} onToggleRecurring={handleToggleRecurring} onEdit={editExpense} />
+          <CustomExpenseRow expense={item} isLast={index === expenses.length - 1} onUpdate={handleUpdateExpense} onRemove={removeExpense} onToggleRecurring={handleToggleRecurring} onEdit={editExpense} />
         </View>
       )}
       ListHeaderComponent={
@@ -511,11 +511,7 @@ export default function BudgetScreen() {
         try { await loadData(month); }
         catch { setLoadError("Failed to load data."); }
       }} /> : null}
-    {expenseEditor && <ExpenseEditor expense={expenseEditor.expense} onSave={handleSaveExpense} onClose={() => setExpenseEditor(null)} onDelete={expenseEditor.expense ? () => askRemoveExpense(expenseEditor.expense!.id) : undefined} />}
-    <ConfirmDialog visible={confirmCopy} title="Copy from previous month" message={`Copy missing expenses from ${previousMonthLabel}? Your existing expenses are kept, and copied expenses start unpaid.`} onClose={() => setConfirmCopy(false)} onConfirm={async () => { await handleCopyPrevious(); setConfirmCopy(false); }} />
-    <ConfirmDialog visible={expenseToDelete !== null} destructive title="Delete expense?"
-      message={`Delete “${expenseToDelete?.category || "Category"}” (${formatCurrency(expenseToDelete?.amount ?? 0)}) from this month's budget?`}
-      confirmLabel="Delete" onClose={() => setExpenseToDelete(null)}
-      onConfirm={async () => { if (expenseToDelete) await handleRemoveExpense(expenseToDelete.id); }} /></>
+    {expenseEditor && <ExpenseEditor expense={expenseEditor.expense} onSave={handleSaveExpense} onClose={() => setExpenseEditor(null)} onDelete={expenseEditor.expense ? () => removeExpense(expenseEditor.expense!.id) : undefined} />}
+    <ConfirmDialog visible={confirmCopy} title="Copy from previous month" message={`Copy missing expenses from ${previousMonthLabel}? Your existing expenses are kept, and copied expenses start unpaid.`} onClose={() => setConfirmCopy(false)} onConfirm={async () => { await handleCopyPrevious(); setConfirmCopy(false); }} /></>
   );
 }
