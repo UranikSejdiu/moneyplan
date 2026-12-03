@@ -43,6 +43,7 @@ const connection = {
 };
 const stored = new Map();
 const native = {
+  react: { useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() },
   "@react-native-async-storage/async-storage": { __esModule: true, default: { getItem: async key => stored.get(key) ?? null, setItem: async (key,value) => { stored.set(key,value); } } },
   "expo-sqlite/kv-store": { __esModule: true, default: { getItemSync: key => stored.get(key) ?? null, setItemSync: (key,value) => { if (preferenceFailure) throw new Error('Preference disk unavailable'); stored.set(key,value); } } },
   "expo-secure-store": { getItem: () => null },
@@ -85,7 +86,7 @@ function load(file) {
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   const requireMock = name => {
     if (name in native) return native[name];
-    if (name.startsWith('@noble/') || name === '@scure/base') return require(name);
+    if (name.startsWith('@noble/') || name === '@scure/base' || name === 'clsx' || name === 'tailwind-merge') return require(name);
     if (name.startsWith('.')) { const target = path.resolve(path.dirname(file), name); return load(fs.existsSync(target) ? target : target + '.ts'); }
     throw new Error('Unexpected native dependency ' + name);
   };
@@ -234,6 +235,20 @@ const plain = value => JSON.parse(JSON.stringify(value));
     assert.deepEqual(await savings.getSavingsSummary(), { balance: 85, totalSaved: 100, totalSpent: 15 });
     await savings.updateTransaction(january.id, { date: '2020-12-31' });
     assert.deepEqual(await savings.getSavingsSummary(), { balance: 85, totalSaved: 85, totalSpent: 0 });
+    // The Close prior year dialog offers only years closeYear can still accept,
+    // oldest first, and nothing once every prior year has a carry-forward.
+    await backup.importBackup(JSON.stringify(blank));
+    assert.deepEqual(await savings.listClosablePriorYears(2026), []);
+    for (const date of ['2022-03-01', '2023-05-01', '2024-07-01', '2026-01-15']) await savings.addTransaction('deposit', 'Year ' + date, 10, date);
+    assert.deepEqual(await savings.listClosablePriorYears(2026), [2022, 2023, 2024], 'Current-year activity is never offered for closing');
+    assert.equal((await savings.closeYear(2024, 'Closing balance 2024')).blockedYear, 2022, 'Later years stay blocked until the oldest is closed');
+    assert.ok((await savings.closeYear(2022, 'Closing balance 2022')).created);
+    assert.deepEqual(await savings.listClosablePriorYears(2026), [2023, 2024], 'Closed years leave the picker');
+    assert.equal((await savings.closeYear(2022, 'Closing balance 2022')).created, null, 'Closing a year twice creates nothing');
+    assert.ok((await savings.closeYear(2023, 'Closing balance 2023')).created);
+    assert.ok((await savings.closeYear(2024, 'Closing balance 2024')).created);
+    assert.deepEqual(await savings.listClosablePriorYears(2026), [], 'The button is hidden once every prior year is closed');
+    assert.deepEqual(await savings.listClosablePriorYears(2027), [2026]);
     await backup.importBackup(JSON.stringify(original));
     const { budget: month } = await budget.createBudgetMonth('2035-01', { income: 2400, savingsGoal: 300 });
     const expense = await budget.saveExpenseDraft(month.id, { category: 'Undo regression', amount: 25.50, paid: true, is_recurring: true });
@@ -253,7 +268,49 @@ const plain = value => JSON.parse(JSON.stringify(value));
     const missingParent = await budget.removeExpenseWithUndo(expense.id);
     await budget.deleteBudget('2035-01');
     await assert.rejects(budget.restoreDeletedExpense(missingParent), 'Undo cannot restore into a removed month');
+    // Dashboard quick add creates an empty month without asking for income:
+    // the saved salary and savings goal are used.
+    await budget.createBudgetMonth('2036-01', { income: 1850, savingsGoal: 125 });
+    const quick = await budget.createBudgetMonth('2036-02');
+    assert.equal(quick.created, true);
+    assert.equal(quick.budget.income, 1850, 'Quick add uses the saved salary');
+    assert.equal(quick.budget.savings_goal, 125, 'Quick add uses the saved savings goal');
+    assert.equal((await budget.createBudgetMonth('2036-02')).created, false, 'Repeated quick add reuses the month');
     await backup.importBackup(JSON.stringify(original));
+  }
+  {
+    // Currency is a display preference: EUR by default, persisted, carried by
+    // backups, and ignored when a backup has none (Hub) or an unknown code.
+    const currency = load(path.join(root, 'src/lib/currency.ts'));
+    const utils = load(path.join(root, 'src/lib/utils.ts'));
+    assert.equal(original.preferences.currency, 'EUR', 'New backups carry the default currency');
+    assert.equal(utils.formatCurrency(1234.5), '€1,234.50', 'Existing users keep euro formatting');
+    assert.equal(currency.currencySymbol(), '€');
+    assert.equal(utils.formatDate('2026-11-03'), '3 Nov 2026');
+    assert.equal(utils.formatDate('2026-11'), 'Nov 2026', 'Month-only dates from older backups stay readable');
+    assert.equal(utils.formatDate('not a date'), 'not a date');
+    await currency.setCurrency('USD');
+    assert.equal(stored.get('app_currency'), 'USD');
+    assert.equal(utils.formatCurrency(5), '$5.00');
+    assert.equal(currency.currencySymbol(), '$');
+    assert.equal(currency.getCurrency(), 'USD');
+    await assert.rejects(currency.setCurrency('XYZ'));
+    assert.equal(currency.getCurrency(), 'USD', 'Unsupported codes are rejected');
+    const exported = plain(await backup.buildBackupEnvelope());
+    assert.equal(exported.preferences.currency, 'USD');
+    const withCurrency = structuredClone(exported); withCurrency.preferences.currency = 'CHF';
+    assert.equal((await backup.importBackup(JSON.stringify(withCurrency))).preferencesRestored, true);
+    assert.equal(currency.getCurrency(), 'CHF', 'Importing a backup restores its currency');
+    assert.equal(currency.currencySymbol(), 'CHF');
+    await backup.importBackup(json);
+    assert.equal(currency.getCurrency(), 'CHF', 'Hub backups without a currency keep the current one');
+    const newer = structuredClone(exported); newer.preferences.currency = 'XYZ';
+    await backup.importBackup(JSON.stringify(newer));
+    assert.equal(currency.getCurrency(), 'CHF', 'A well-formed but unsupported code still imports and is ignored');
+    const broken = structuredClone(exported); broken.preferences.currency = 'usd';
+    assert.throws(() => backup.parseBackup(JSON.stringify(broken)));
+    await currency.setCurrency('EUR');
+    await backup.importBackup(json);
   }
   assert.equal(original.preferences.theme, 'dark');
   assert.equal(original.preferences.haptics, undefined, 'Legacy vibration preferences do not return in new exports');

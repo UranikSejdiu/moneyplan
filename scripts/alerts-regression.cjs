@@ -42,7 +42,8 @@ function harness(file, overrides = {}, modules = {}) {
     if (id === 'react-native-reanimated') return { __esModule:true, default:{createAnimatedComponent:c=>'Animated'+c}, FadeInDown:chain, FadeInUp:chain, FadeOutUp:chain, ReduceMotion:{System:'system'}, useReducedMotion:()=>false };
     if (id.endsWith('/monthLabel')) return { monthLabel: (_key, width) => width === 'short' ? 'Nov 2026' : 'November 2026' };
     if (id.endsWith('/theme')) return {useTheme:()=>({theme:'light',resolvedTheme:'light',setTheme(){}}),useThemeColors:()=>colors,useThemeVariables:()=>({})};
-    if (id.endsWith('/utils')) return {formatCurrency:n=>'€'+n,cn:(...args)=>args.filter(Boolean).join(' '),withAlpha:color=>color};
+    if (id.endsWith('/utils')) return {formatCurrency:n=>'€'+n,formatDate:d=>'date:'+d,cn:(...args)=>args.filter(Boolean).join(' '),withAlpha:color=>color};
+    if (id.endsWith('/currency')) return {currencySymbol:()=>'€',useCurrency:()=>'EUR',setCurrency:async()=>{},SUPPORTED_CURRENCIES:[{code:'EUR',name:'Euro'},{code:'USD',name:'US dollar'}],...modules.currency};
     if (id.endsWith('/numberInput')) return {parseNumberInput:text=>text.trim() ? Number(text) : null};
     if (id.endsWith('/budget')) return api;
     if (id.endsWith('/repaymentPlans')) return {repaymentForMonth:()=>0,isValidRepaymentInput:()=>true,...modules.repayments};
@@ -169,16 +170,16 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     await find(tree, n => n.type === 'BudgetMonthEditor').props.onSave(month, 1000, 100);
     assert.deepEqual(opened, [`/(budget)/budget?month=${month}`, `/(budget)/budget?month=${month}`], 'Existing and newly saved plans open the selected month');
   }
-  for (const hasCurrentMonth of [true, false]) {
+  for (const [hasCurrentMonth, createFails] of [[true, false], [false, false], [false, true]]) {
     const month = '2026-11';
-    const opened = [];
+    const opened = [], created = [];
     const current = { month, savingsGoal: 0, goalProgress: 0, actualRemaining: 50, remaining: 50 };
     const h = harness('app/(budget)/index.tsx', {
       loadState: 'ready',
       summaries: hasCurrentMonth ? [current, { month: '2026-10' }] : [{ month: '2026-10' }],
     }, {
       'expo-router': { useFocusEffect() {}, useRouter: () => ({ push: href => opened.push(href) }) },
-      budget: { createBudgetMonth: async () => ({ created: true }), loadLoans: async () => ({}), listMonthSummaries: async () => [] },
+      budget: { createBudgetMonth: async (...args) => { created.push(args); if (createFails) throw Error('disk full'); return { created: true }; }, loadLoans: async () => ({}), listMonthSummaries: async () => [] },
       savings: { getSavingsSummary: async () => ({ balance: 0 }) },
     });
     const tree = h.render('default');
@@ -188,13 +189,13 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
       : find(header, node => node.type === 'Card');
     assert.equal(find(header, node => node.props?.label === 'Next month').props.variant, 'secondary');
     await click(monthCard, 'Add expense');
-    if (!hasCurrentMonth) {
-      assert.deepEqual(opened, [], 'Create the current budget before opening its expense editor');
-      const editor = find(h.render('default'), node => node.type === 'BudgetMonthEditor');
-      assert.equal(editor.props.initialMonth, month);
-      await editor.props.onSave(month, 1000, 100);
-    }
-    assert.deepEqual(opened, [`/(budget)/budget?month=${month}&addExpense=1`]);
+    assert.ok(!nodes(h.render('default')).some(node => node.type === 'BudgetMonthEditor'), 'Quick add never opens the income and savings form');
+    assert.deepEqual(created, hasCurrentMonth ? [] : [[month]], 'An empty month is created from the saved salary and savings goal');
+    assert.equal(h.state.quickAdding, false);
+    if (createFails) {
+      assert.deepEqual(opened, []);
+      assert.ok(hasAlert(h, 'error', "Could not create this month's budget. Try again."));
+    } else assert.deepEqual(opened, [`/(budget)/budget?month=${month}&addExpense=1`]);
   }
   {
     const card = harness('src/components/BudgetMonthCard.tsx');
@@ -280,9 +281,47 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
   }
   for(const result of [{created:true},{created:false},{blockedYear:2024},null]){
     const entry={id:'tx-1',kind:'tx',type:'deposit',date:'2025-11-01',description:'Savings',amount:25,rawTx:{id:1,description:'Savings'}};
-    const h=harness('app/(budget)/savings.tsx',{entries:[entry],closeYearOpen:true,closingYear:2025},{savings:{previewClosingBalance:async()=>-25,closeYear:async()=>{if(!result)throw Error('disk full');return result;}}});
-    await click(h.render('default'),'Close year');assert.match(h.state.confirmAction.message,/€-25/);await h.state.confirmAction.onConfirm();
-    assert.ok(hasAlert(h,!result?'error':result.blockedYear?'warning':result.created?'success':'info',!result?'Failed to add entry.':result.blockedYear?'Close 2024 first — it still has open activity.':result.created?'Year closed':'Nothing to close for 2025.'));
+    const h=harness('app/(budget)/savings.tsx',{entries:[entry],closableYears:[2025],closeYearOpen:true,closingYear:2025},{savings:{previewClosingBalance:async()=>-25,closeYear:async()=>{if(!result)throw Error('disk full');return result;}}});
+    await click(h.render('default'),'Close year');assert.match(h.state.confirmAction.message,/€-25/);
+    assert.equal(find(h.render('default'),n=>n.type==='ConfirmDialog').props.destructive,false,'Closing a year is not a destructive action');
+    await h.state.confirmAction.onConfirm();
+    assert.ok(hasAlert(h,!result?'error':result.blockedYear?'warning':result.created?'success':'info',!result?'Could not close 2025. Try again.':result.blockedYear?'Close 2024 first — it still has open activity.':result.created?'Year closed':'Nothing to close for 2025.'));
+  }
+  {
+    // Only unclosed prior years are offered, oldest first; no button once all are closed.
+    const ready={loadState:'ready',availableYears:[2026,2025,2024,2023]};
+    const header=h=>find(h.render('default'),n=>n.type==='FlatList').props.ListHeaderComponent;
+    const none=harness('app/(budget)/savings.tsx',{...ready,closableYears:[]});
+    assert.ok(!nodes(header(none)).some(n=>n.props?.label==='Close prior year'),'No Close prior year button when every prior year is closed');
+    const some=harness('app/(budget)/savings.tsx',{...ready,closableYears:[2024,2025]});
+    find(header(some),n=>n.props?.label==='Close prior year').props.onPress();
+    assert.equal(some.state.closingYear,2024,'The oldest unclosed year is preselected');
+    assert.equal(some.state.closeYearOpen,true);
+    const picker=nodes(some.render('default')).filter(n=>n.type==='AnchoredMenu').at(-1);
+    assert.deepEqual(picker.props.items.map(item=>item.label),['2024','2025'],'Closed and current years are not offered');
+    const loaded=harness('app/(budget)/savings.tsx',{},{
+      'expo-router':{useFocusEffect:fn=>fn(),useRouter:()=>({})},
+      budget:{loadSavingsGoal:async()=>({goal_amount:0}),loadBudget:async()=>null},
+      savings:{listSavingsPage:async()=>({entries:[],hasMore:false}),listSavingsYears:async()=>[2026,2024,2023],listClosablePriorYears:async()=>[2023],getSavingsSummary:async()=>({balance:0,totalSaved:0,totalSpent:0})},
+    });
+    loaded.render('default');await settle();
+    assert.deepEqual(loaded.state.closableYears,[2023],'Closable years come from the savings records');
+  }
+  {
+    // Savings form accessibility and readable dates.
+    const entry={id:'tx:1',kind:'tx',type:'deposit',date:'2026-11-03',description:'Bonus',amount:25,rawTx:{id:1,type:'deposit',description:'Bonus',amount:25,date:'2026-11-03'}};
+    const h=harness('app/(budget)/savings.tsx',{loadState:'ready',entries:[entry],showModal:true,formType:'deposit',formDate:'2026-11-03'});
+    const tree=h.render('default');
+    const radios=nodes(tree).filter(n=>n.props?.accessibilityRole==='radio');
+    assert.deepEqual(radios.map(n=>[n.props.accessibilityLabel,n.props.accessibilityState.checked]),[['Deposit',true],['Withdraw',false]]);
+    assert.ok(find(tree,n=>n.props?.accessibilityRole==='radiogroup'));
+    const date=find(tree,n=>n.props?.accessibilityLabel==='Date');
+    assert.equal(date.props.accessibilityRole,'button');
+    assert.equal(date.props.accessibilityValue.text,'date:2026-11-03');
+    assert.ok(nodes(tree).some(n=>n.props?.children==='Amount (€)'),'Amount label uses the selected currency symbol');
+    const row=find(tree,n=>n.type==='FlatList').props.renderItem({item:entry,index:0});
+    assert.equal(nodes(row).filter(n=>n.props?.accessibilityLabel==='Edit Bonus').length,2,'Edit actions name the entry');
+    assert.ok(nodes(row).some(n=>Array.isArray(n.props?.children)&&n.props.children[0]==='date:2026-11-03'),'Entry dates are shown in a readable format');
   }
   for(const fail of [false,true]){
     const h=harness('app/(budget)/loans.tsx',{draft:{name:'Loan',kind:'loan',amount:100,payment:10,term:10,startMonth:'2026-11'}},{repayments:{saveRepaymentPlan:async()=>{if(fail)throw Error('disk full');return {id:1};}}});
@@ -404,7 +443,7 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
   {
     const h=harness('app/(budget)/budget.tsx',{budget:{id:1,month:'2026-10'},loans:{},loading:false,loadError:'Failed to load data.'});
     const tree=h.render('default');
-    assert.ok(nodes(tree).some(n=>n.props?.children==='Retry'),'A failed reload offers Retry even when old budget state exists');
+    assert.equal(find(tree,n=>n.props?.label==='Retry').type,'Button','A failed reload offers the shared Retry button even when old budget state exists');
     assert.ok(!nodes(tree).some(n=>n.type==='FlatList'),'A failed month reload must not show stale editable data');
   }
   for(const fail of [false,true]){
@@ -416,6 +455,11 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     const editor=find(tree,n=>n.type==='BudgetMonthEditor');
     if(fail)await assert.rejects(editor.props.onSave('2026-11',2400,300));else{await editor.props.onSave('2026-11',2400,300);assert.ok(hasAlert(h,'success','Budget saved'));}
   }
+  for(const [error,message] of [[null,'Copied data from Nov 2026'],[Error('Source budget not found'),'No previous budget found'],[Error('disk full'),'Could not copy from Nov 2026. Try again.']]){
+    const h=harness('app/(budget)/budget.tsx',{budget:{id:1,month:'2026-11'},loans:{},loading:false,confirmCopy:true},{budget:{copyBudgetFromMonth:async()=>{if(error)throw error;return{budget:{id:1,month:'2026-11',savings_goal:0},expenses:[]};}}});
+    await find(h.render('default'),n=>n.type==='ConfirmDialog'&&n.props.title==='Copy from previous month').props.onConfirm();
+    assert.ok(hasAlert(h,error?'error':'success',message),'Copy reports '+message);
+  }
   for(const fail of [false,true]){
     const h=harness('app/(budget)/loans.tsx',{deletingId:1},{repayments:{removeRepaymentPlan:async()=>{if(fail)throw Error('disk full');}}});
     await find(h.render('default'),n=>n.type==='ConfirmDialog'&&n.props.title==='Delete payment plan?').props.onConfirm();
@@ -423,8 +467,11 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
   }
   for(const fail of [false,true]){
     const budget={id:1,month:'2026-11',income:2400,savings_goal:300};
-    const h=harness('app/(budget)/budget.tsx',{budget,budgetIdRef:1,loans:{},loading:false,expenses:[sample],expenseToDelete:sample},{budget:{removeExpenseWithUndo:async()=>{if(fail)throw Error('disk full');return {expense:sample,month:'2026-11',templates:[]};},restoreDeletedExpense:async()=>sample}});
-    await find(h.render('default'),n=>n.type==='ConfirmDialog'&&n.props.title==='Delete expense?').props.onConfirm();
+    const h=harness('app/(budget)/budget.tsx',{budget,budgetIdRef:1,expensesRef:[sample],loans:{},loading:false,expenses:[sample]},{budget:{removeExpenseWithUndo:async()=>{if(fail)throw Error('disk full');return {expense:sample,month:'2026-11',templates:[]};},restoreDeletedExpense:async()=>sample}});
+    const tree=h.render('default');
+    assert.ok(!nodes(tree).some(n=>n.type==='ConfirmDialog'&&/Delete expense/.test(n.props.title)),'Undo replaces the delete confirmation');
+    const list=find(tree,n=>n.type==='FlatList');
+    find(list.props.renderItem({item:sample,index:0}),n=>n.type==='CustomExpenseRow').props.onRemove(sample.id);await settle();
     if(fail){assert.ok(hasAlert(h,'error','Failed to remove expense.'));assert.equal(h.state.expenses.length,1);}
     else{const undo=h.events.find(e=>e.message==='Expense deleted');assert.ok(undo);assert.equal(undo.options.duration,10000);assert.equal(h.state.expenses.length,0);undo.options.action.onClick();await settle();assert.ok(hasAlert(h,'success','Expense restored'));assert.equal(h.state.expenses[0].id,1);}
   }
@@ -436,7 +483,9 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
   }
   for(const fail of [false,true]){
     const h=harness('app/(budget)/index.tsx',{monthToDelete:'2026-11'}, {'../../src/lib/db':{withTransaction:async fn=>fn({})},budget:{loadBudget:async()=>({id:1}),deleteBudget:async()=>{if(fail)throw Error('disk full');},loadLoans:async()=>({}),listMonthSummaries:async()=>[]},savings:{getSavingsSummary:async()=>({balance:0})}});
-    await find(h.render('default'),n=>n.type==='ConfirmDialog'&&n.props.title==='Delete').props.onConfirm();
+    const dialog=find(h.render('default'),n=>n.type==='ConfirmDialog'&&n.props.title==='Delete');
+    assert.match(dialog.props.message,/expenses are deleted too/,'Month deletion warns that its expenses go with it');
+    await dialog.props.onConfirm();
     assert.ok(hasAlert(h,fail?'error':'success',fail?'Failed to delete budget.':'Budget deleted'));
   }
   for (const outcome of ['success', 'cancel', 'error']) {
