@@ -9,6 +9,7 @@ import { loadSavingsGoal, loadBudget, currentMonth } from "../../src/lib/budget"
 import {
   listSavingsPage,
   listSavingsYears,
+  listClosablePriorYears,
   type SavingsEntry,
   deleteAutoDeposit,
   addTransaction,
@@ -23,7 +24,8 @@ import {
   type SavingsEntryType,
   type TransactionUpdate,
 } from "../../src/lib/savings";
-import { formatCurrency } from "../../src/lib/utils";
+import { formatCurrency, formatDate } from "../../src/lib/utils";
+import { currencySymbol, useCurrency } from "../../src/lib/currency";
 import { DatePicker } from "../../src/components/DatePicker";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { useThemeColors } from "../../src/lib/theme";
@@ -48,12 +50,14 @@ interface ConfirmAction {
 
 export default function SavingsScreen() {
   const colors = useThemeColors();
+  const currency = useCurrency();
   const [goalAmount, setGoalAmount] = useState(0);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
   const loadSequence = useRef(0);
   const focused = useRef(false);
   const [entries, setEntries] = useState<SavingsEntry[]>([]);
   const [availableYears, setAvailableYears] = useState<number[]>([]);
+  const [closableYears, setClosableYears] = useState<number[]>([]);
   const page = useRef({ offset: 0, hasMore: false, loading: false });
   const [summary, setSummary] = useState<SavingsSummary>({ balance: 0, totalSaved: 0, totalSpent: 0 });
   const [selectedYear, setSelectedYear] = useState<number | "all">("all");
@@ -82,10 +86,11 @@ export default function SavingsScreen() {
     if (!focused.current) return;
     setLoadState("loading");
     try {
-      const [sg, firstPage, years, sum, monthlyBudget] = await Promise.all([
+      const [sg, firstPage, years, closable, sum, monthlyBudget] = await Promise.all([
         loadSavingsGoal(),
         listSavingsPage(selectedYear, 0),
         listSavingsYears(),
+        listClosablePriorYears(),
         getSavingsSummary(),
         loadBudget(currentMonth()),
       ]);
@@ -96,6 +101,7 @@ export default function SavingsScreen() {
       page.current = { offset: firstPage.entries.length, hasMore: firstPage.hasMore, loading: false };
       setEntries(firstPage.entries);
       setAvailableYears(years.length ? years : [new Date().getFullYear()]);
+      setClosableYears(closable);
       setLoadState("ready");
     } catch {
       if (focused.current && request === loadSequence.current) {
@@ -131,7 +137,6 @@ export default function SavingsScreen() {
     }, [loadData])
   );
 
-  const currentYear = new Date().getFullYear();
   const openCreateModal = useCallback((type: SavingsEntryType = "deposit") => {
     setEditingId(null);
     setEditingMonth(null);
@@ -196,6 +201,7 @@ export default function SavingsScreen() {
             title: "Close year",
             message: `Close ${year}? Net savings: ${formatCurrency(net)}. A carry-forward entry will be created in ${nextYear}.`,
             confirmLabel: "Close year",
+            destructive: false,
             onConfirm: () => {
               return (async () => {
                 try {
@@ -216,14 +222,14 @@ export default function SavingsScreen() {
 
                   toast.success("Year closed");
                 } catch {
-                  toast.error("Failed to add entry.", actionErrorOptions);
+                  toast.error(`Could not close ${year}. Try again.`, actionErrorOptions);
                   setConfirmAction(null);
                 }
               })();
             },
           });
         } catch {
-          toast.error("Failed to load data.", actionErrorOptions);
+          toast.error(`Could not prepare closing ${year}. Try again.`, actionErrorOptions);
         }
       })();
     },
@@ -319,12 +325,12 @@ export default function SavingsScreen() {
       return <View className={`border-x border-border bg-surface px-4 ${index === 0 ? "rounded-t-[24px] border-t pt-1" : ""} ${isLast ? "rounded-b-[24px] border-b pb-1" : ""}`}>
         <View className={`min-h-[62px] flex-row items-center gap-3 py-2 ${isLast ? "" : "border-b border-border"}`}>
           <View className={`h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isDeposit ? "bg-deposit-container" : "bg-withdraw-container"}`}><Icon size={18} color={isDeposit ? colors.deposit : colors.withdraw} /></View>
-          <Pressable disabled={!!locked} onPress={() => handleTapEntry(entry)} className="min-h-[44px] min-w-0 flex-1 justify-center gap-1" accessibilityRole="button" accessibilityLabel="Edit Entry">
+          <Pressable disabled={!!locked} onPress={() => handleTapEntry(entry)} className="min-h-[44px] min-w-0 flex-1 justify-center gap-1" accessibilityRole="button" accessibilityLabel={`Edit ${entry.description}`}>
             <Text className="text-base font-semibold text-foreground" numberOfLines={1}>{entry.description}</Text>
-            <Text className="text-xs text-muted-foreground">{entry.date} · {badgeLabel}</Text>
+            <Text className="text-xs text-muted-foreground">{formatDate(entry.date)} · {badgeLabel}</Text>
             <Text className={`text-sm font-semibold ${amountColor}`}>{sign}{formatCurrency(entry.amount)}</Text>
           </Pressable>
-          {locked ? <View className="h-11 w-11 items-center justify-center" accessible accessibilityRole="image" accessibilityLabel="Protected opening balance"><Lock size={18} color={colors.mutedForeground} /></View> : <IconButton icon={Pencil} accessibilityLabel="Edit Entry" onPress={() => handleTapEntry(entry)} />}
+          {locked ? <View className="h-11 w-11 items-center justify-center" accessible accessibilityRole="image" accessibilityLabel="Protected opening balance"><Lock size={18} color={colors.mutedForeground} /></View> : <IconButton icon={Pencil} accessibilityLabel={`Edit ${entry.description}`} onPress={() => handleTapEntry(entry)} />}
         </View>
       </View>;
     },
@@ -337,12 +343,12 @@ export default function SavingsScreen() {
       <View className="min-h-[48px] justify-center">
         <Text accessibilityRole="header" className="text-2xl font-semibold text-foreground">Savings</Text>
       </View>
-      <SavingsGoalCard goalAmount={goalAmount} {...summary} />
+      <SavingsGoalCard key={currency} goalAmount={goalAmount} {...summary} />
       <View className="flex-row gap-2">
         <Button className="flex-1 rounded-[16px]" variant="deposit" icon={ArrowDownLeft} label="Deposit" onPress={() => openCreateModal("deposit")} />
         <Button className="flex-1 rounded-[16px]" variant="withdraw" icon={ArrowUpRight} label="Withdraw" onPress={() => openCreateModal("purchase")} />
       </View>
-      {availableYears.some(year => year < currentYear) && <Button className="self-start" variant="text" icon={Archive} label="Close prior year" onPress={() => { setClosingYear(availableYears.find(year => year < currentYear) ?? null); setCloseYearOpen(true); }} />}
+      {closableYears.length > 0 && <Button className="self-start" variant="text" icon={Archive} label="Close prior year" onPress={() => { setClosingYear(closableYears[0]); setCloseYearOpen(true); }} />}
       <View className="flex-row flex-wrap items-center justify-between gap-x-3">
         <Text accessibilityRole="header" className="min-w-0 shrink text-base font-semibold text-foreground">Savings activity</Text>
         <View ref={yearMenuRef} collapsable={false} className="max-w-full">
@@ -367,10 +373,10 @@ export default function SavingsScreen() {
       goalAmount,
       summary,
       entries.length,
-      availableYears,
+      closableYears,
       selectedYear,
-      currentYear,
       openCreateModal,
+      currency,
       yearMenuRef, openYearMenu, yearMenuAnchor,
     ]
   );
@@ -395,6 +401,7 @@ export default function SavingsScreen() {
         onEndReachedThreshold={0.4}
         keyExtractor={(entry) => entry.id}
         renderItem={renderEntry}
+        extraData={currency}
         ListHeaderComponent={listHeader}
         showsVerticalScrollIndicator={false}
         contentContainerClassName="px-page"
@@ -408,9 +415,9 @@ export default function SavingsScreen() {
       {closeYearOpen && <FormDialog title="Close prior year" onClose={() => setCloseYearOpen(false)}>
         <Text className="text-[13px] font-semibold text-foreground">Year</Text>
         <View ref={closingMenuRef} collapsable={false}><Button variant="secondary" icon={ChevronDown} label={String(closingYear ?? "")} onPress={openClosingMenu} /></View>
-        <Text className="text-xs leading-[18px] text-muted-foreground">Carry the closing balance into an opening balance for the next year. Opening balance entries are protected.</Text>
+        <Text className="text-xs leading-[18px] text-muted-foreground">Carry the closing balance into an opening balance for the next year. Opening balance entries are protected. Years are closed oldest first.</Text>
         <View className="flex-row justify-end gap-2"><Button variant="secondary" label="Cancel" onPress={() => setCloseYearOpen(false)} /><Button label="Close year" disabled={closingYear === null} onPress={() => { setCloseYearOpen(false); if (closingYear !== null) handleCloseYear(closingYear); }} /></View>
-        <AnchoredMenu anchor={closingMenuAnchor} onClose={closeClosingMenu} align="start" size="regular" items={availableYears.filter(year => year < currentYear).map(year => ({ key: String(year), label: String(year), selected: closingYear === year, onPress: () => setClosingYear(year) }))} />
+        <AnchoredMenu anchor={closingMenuAnchor} onClose={closeClosingMenu} align="start" size="regular" items={closableYears.map(year => ({ key: String(year), label: String(year), selected: closingYear === year, onPress: () => setClosingYear(year) }))} />
       </FormDialog>}
       <FormDialog visible={showModal} busy={saving} onClose={() => setShowModal(false)} title={editingKind === "auto"
         ? "Edit Auto Deposit" : editingId === null ? "Add entry" : "Edit Entry"}>
@@ -420,7 +427,7 @@ export default function SavingsScreen() {
               {editingKind !== "auto" && (
                 <View>
                   <Text className="text-[13px] font-semibold text-foreground">Type</Text>
-                  <View className="mt-1 flex-row gap-2">
+                  <View className="mt-1 flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel="Type">
                     {(["deposit", "purchase"] as const).map((typeOption) => {
                       const Icon = typeOption === "deposit" ? ArrowDownLeft : ArrowUpRight;
                       const active = formType === typeOption;
@@ -428,6 +435,9 @@ export default function SavingsScreen() {
                         <Pressable
                           key={typeOption}
                           onPress={() => setFormType(typeOption)}
+                          accessibilityRole="radio"
+                          accessibilityLabel={typeOption === "deposit" ? "Deposit" : "Withdraw"}
+                          accessibilityState={{ checked: active, selected: active }}
                           className={`flex-1 flex-row items-center justify-center gap-2 rounded-lg border px-3 py-2.5 ${active ? "border-primary bg-muted" : "border-border"}`}
                         >
                           <Icon size={16} color={typeOption === "deposit" ? colors.deposit : colors.withdraw} />
@@ -441,7 +451,7 @@ export default function SavingsScreen() {
                 </View>
               )}
               <View>
-                <Text className="text-[13px] font-semibold text-foreground">Amount (€)</Text>
+                <Text className="text-[13px] font-semibold text-foreground">{`Amount (${currencySymbol()})`}</Text>
                 <TextInput
                   value={formAmount}
                   onChangeText={setFormAmount}
@@ -466,8 +476,9 @@ export default function SavingsScreen() {
               {editingKind !== "auto" && (
                 <View>
                   <Text className="text-[13px] font-semibold text-foreground">Date</Text>
-                  <Pressable onPress={() => setDatePickerVisible(true)} className="mt-[7px] min-h-[44px] justify-center rounded-[11px] border border-border/60 bg-card px-3 py-2.5">
-                    <Text className="text-sm text-foreground">{formDate || "Date"}</Text>
+                  <Pressable onPress={() => setDatePickerVisible(true)} accessibilityRole="button" accessibilityLabel="Date"
+                    accessibilityValue={{ text: formDate ? formatDate(formDate) : "Not set" }} accessibilityHint="Opens the date picker" className="mt-[7px] min-h-[44px] justify-center rounded-[11px] border border-border/60 bg-card px-3 py-2.5">
+                    <Text className="text-sm text-foreground">{formDate ? formatDate(formDate) : "Select a date"}</Text>
                   </Pressable>
                 </View>
               )}
@@ -501,7 +512,7 @@ export default function SavingsScreen() {
         message={confirmAction?.message ?? ""}
         confirmLabel={confirmAction?.confirmLabel ?? "Confirm"}
         cancelLabel="Cancel"
-        destructive={confirmAction?.destructive ?? true}
+        destructive={confirmAction?.destructive ?? false}
         onClose={() => setConfirmAction(null)}
         onConfirm={() => confirmAction?.onConfirm()}
       />

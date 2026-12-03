@@ -322,6 +322,37 @@ export interface CloseYearResult {
   blockedYear?: number;
 }
 
+/** Years with real activity, and those of them without a carry-forward marker (oldest first). */
+async function readYearClosingState(exec: db.DbExecutor): Promise<{ activeYears: Set<number>; unclosed: number[] }> {
+  const [activityRows, markerRows] = await Promise.all([
+    exec.query<Record<string, unknown>>(
+      `SELECT substr(month, 1, 4) AS year FROM savings_auto_deposits
+       UNION
+       SELECT substr(date, 1, 4) AS year FROM savings_transactions
+        WHERE is_closing = 0`
+    ),
+    exec.query<Record<string, unknown>>(
+      `SELECT substr(date, 1, 4) AS year FROM savings_transactions
+        WHERE is_closing = 1`
+    ),
+  ]);
+  const closedYears = new Set(markerRows.map((r) => Number(String(r.year).slice(0, 4)) - 1));
+  const activeYears = new Set(
+    activityRows.map((r) => Number(String(r.year).slice(0, 4))).filter((y) => Number.isInteger(y))
+  );
+  const unclosed = [...activeYears].filter((y) => !closedYears.has(y)).sort((a, b) => a - b);
+  return { activeYears, unclosed };
+}
+
+/**
+ * Prior years that can still be closed, oldest first. Only the first one is
+ * accepted by closeYear; the rest follow once it has been closed.
+ */
+export async function listClosablePriorYears(currentYear = new Date().getFullYear()): Promise<number[]> {
+  const { unclosed } = await readYearClosingState(db.defaultExecutor);
+  return unclosed.filter((year) => year < currentYear);
+}
+
 export async function previewClosingBalance(year: number): Promise<number> {
   return db.withTransaction((tx) => closingNetBefore(tx, `${year + 1}-01-01`));
 }
@@ -342,37 +373,16 @@ export async function closeYear(
     );
     if (existing) return { net: 0, created: null };
 
-    // Reject out-of-order closes: find every year with real activity, then the
-    // earliest one that has no carry-forward marker dated Jan 1 of the next year.
-    const [activityRows, markerRows] = await Promise.all([
-      tx.query<Record<string, unknown>>(
-        `SELECT substr(month, 1, 4) AS year FROM savings_auto_deposits
-         UNION
-         SELECT substr(date, 1, 4) AS year FROM savings_transactions
-          WHERE is_closing = 0`
-      ),
-      tx.query<Record<string, unknown>>(
-        `SELECT substr(date, 1, 4) AS year FROM savings_transactions
-          WHERE is_closing = 1`
-      ),
-    ]);
-    const closedYears = new Set(
-      markerRows.map((r) => Number(String(r.year).slice(0, 4)) - 1)
-    );
-    const earliestUnclosed = activityRows
-      .map((r) => Number(String(r.year).slice(0, 4)))
-      .filter((y) => Number.isInteger(y) && !closedYears.has(y))
-      .sort((a, b) => a - b)[0];
+    // Reject out-of-order closes: only the earliest open year may be closed.
+    const { activeYears, unclosed } = await readYearClosingState(tx);
+    const earliestUnclosed = unclosed[0];
     if (earliestUnclosed !== undefined && earliestUnclosed < year) {
       return { net: 0, created: null, blockedYear: earliestUnclosed };
     }
 
     // Nothing recorded for this year (a carry-forward marker on its own is not
     // activity) — there is nothing to close.
-    const yearHasActivity = activityRows.some(
-      (r) => Number(String(r.year).slice(0, 4)) === year
-    );
-    if (!yearHasActivity) return { net: 0, created: null };
+    if (!activeYears.has(year)) return { net: 0, created: null };
 
     const net = await closingNetBefore(tx, carryForwardDate);
     // A zero net still needs a carry-forward marker: without one the year
