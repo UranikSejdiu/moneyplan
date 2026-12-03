@@ -82,7 +82,6 @@
             "enableShrinkResourcesInReleaseBuilds": true,
             "enablePngCrunchInReleaseBuilds": true,
             "buildArchs": [
-              "armeabi-v7a",
               "arm64-v8a"
             ],
             "useLegacyPackaging": false,
