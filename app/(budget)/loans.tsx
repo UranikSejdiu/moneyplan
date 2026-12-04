@@ -11,6 +11,7 @@ import { NumberInput } from "../../src/components/NumberInput";
 import { DatePicker } from "../../src/components/DatePicker";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { FormDialog } from "../../src/components/ui/FormDialog";
+import { useNavigationBarSpace } from "../../src/lib/navigationBarSpace";
 import { useThemeColors } from "../../src/lib/theme";
 import { addMonths, currentMonth } from "../../src/lib/budget";
 import { installmentEndMonth } from "../../src/lib/creditCards";
@@ -25,6 +26,7 @@ function emptyPlan(kind: RepaymentKind): RepaymentInput {
 
 export default function LoansScreen() {
   const colors = useThemeColors();
+  const navigationSpace = useNavigationBarSpace();
   useCurrency();
   const [plans, setPlans] = useState<RepaymentPlan[]>([]);
   const [draft, setDraft] = useState<RepaymentInput | null>(null);
@@ -117,7 +119,8 @@ export default function LoansScreen() {
       data={plans}
       keyExtractor={(item) => String(item.id)}
       keyboardShouldPersistTaps="handled"
-      contentContainerClassName="w-full gap-4 px-page pt-4 pb-6"
+      contentContainerClassName="w-full gap-4 px-page pt-4"
+      contentContainerStyle={{ paddingBottom: navigationSpace }}
       ListHeaderComponent={<View className="gap-4">
         <View className="min-h-[48px] justify-center">
           <Text accessibilityRole="header" className="text-2xl font-semibold text-foreground">Payments</Text>

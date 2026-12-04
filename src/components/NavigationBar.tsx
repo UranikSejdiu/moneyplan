@@ -2,14 +2,19 @@ import type { ComponentType } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Rect } from "react-native-svg";
 import type { AppIconProps } from "./AppIcons";
 import { Text } from "./ui/Typography";
+import { setNavigationBarHeight } from "../lib/navigationBarSpace";
 import { useThemeColors } from "../lib/theme";
 import { cn } from "../lib/utils";
 
 // Shared by MoneyPlan, My Notes, Tasks and Dhikr. Keep the four copies identical;
 // each app only passes its own page gutter.
+//
+// The bar floats over the screen: only the pill has a background, so content
+// stays visible around it. Tab screens leave room for it with
+// useNavigationBarSpace().
 
 export interface NavigationDestination {
   id: string;
@@ -25,8 +30,6 @@ interface NavigationBarProps {
   gutter?: number;
 }
 
-const FADE_HEIGHT = 28;
-
 export function NavigationBar({ tabs, activeTabId, onTabPress, gutter = 20 }: NavigationBarProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -36,26 +39,15 @@ export function NavigationBar({ tabs, activeTabId, onTabPress, gutter = 20 }: Na
 
   return (
     <View
-      style={{
-        backgroundColor: colors.background,
-        paddingTop: 4,
+      // Touches around the pill reach the content behind it.
+      pointerEvents="box-none"
+      onLayout={(event) => setNavigationBarHeight(event.nativeEvent.layout.height)}
+      style={[styles.bar, {
         paddingBottom: insets.bottom + 8,
         paddingLeft: insets.left + gutter,
         paddingRight: insets.right + gutter,
-      }}
+      }]}
     >
-      {/* Content scrolling toward the bar fades out instead of stopping at a hard edge. */}
-      <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={styles.fade}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="navigation-fade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
-              <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#navigation-fade)" />
-        </Svg>
-      </View>
       <View
         accessibilityRole="tablist"
         style={[styles.track, { backgroundColor: colors.surface, borderColor: colors.border }]}
@@ -95,12 +87,11 @@ export function NavigationBar({ tabs, activeTabId, onTabPress, gutter = 20 }: Na
 }
 
 const styles = StyleSheet.create({
-  fade: {
+  bar: {
     position: "absolute",
     left: 0,
     right: 0,
-    top: -FADE_HEIGHT,
-    height: FADE_HEIGHT,
+    bottom: 0,
   },
   track: {
     alignSelf: "center",

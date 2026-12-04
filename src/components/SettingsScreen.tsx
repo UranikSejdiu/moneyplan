@@ -10,6 +10,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { UpdateCard } from "./UpdateCard";
 import { BackupPasswordDialog } from "./BackupPasswordDialog";
 import { decryptBackup, isEncryptedBackup } from "../lib/backupCrypto";
+import { useNavigationBarSpace } from "../lib/navigationBarSpace";
 import { useTheme, useThemeColors } from "../lib/theme";
 import { ChevronDown, ChevronRight, Settings } from "./AppIcons";
 import { AnchoredMenu, useAnchoredMenu } from "./ui/AnchoredMenu";
@@ -24,6 +25,7 @@ function currencyName(code: string): string {
 export default function SettingsScreen() {
   const { preference, setTheme } = useTheme();
   const colors = useThemeColors();
+  const navigationSpace = useNavigationBarSpace();
   const currency = useCurrency();
   const { triggerRef: currencyMenuRef, anchor: currencyMenuAnchor, open: openCurrencyMenu, close: closeCurrencyMenu } = useAnchoredMenu();
   const [busy, setBusy] = useState(false);
@@ -78,7 +80,7 @@ export default function SettingsScreen() {
   });
 
   return <>
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="pb-6">
+    <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: navigationSpace }}>
       <View className="w-full gap-4 px-page pt-4">
         <View className="min-h-[48px] justify-center">
           <Text accessibilityRole="header" className="text-2xl font-semibold text-foreground">Settings</Text>

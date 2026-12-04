@@ -1,6 +1,6 @@
 import { actionErrorOptions } from "../../src/lib/actionErrorOptions";
 import { Text } from "../../src/components/ui/Typography";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, View, FlatList, Pressable, StyleSheet } from "react-native";
 import { Plus, PiggyBank, ChevronRight } from "../../src/components/AppIcons";
 import { getSavingsSummary } from "../../src/lib/savings";
@@ -10,6 +10,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { toast } from "sonner-native";
 
 import { monthLabel } from "../../src/lib/monthLabel";
+import { useNavigationBarSpace } from "../../src/lib/navigationBarSpace";
 import { useThemeColors } from "../../src/lib/theme";
 import {
   addMonths,
@@ -42,6 +43,8 @@ export default function DashboardScreen() {
   const refreshRequest = useRef(0);
 
   const colors = useThemeColors();
+  const navigationSpace = useNavigationBarSpace();
+  const listContentStyle = useMemo(() => [styles.listContent, { paddingBottom: navigationSpace }], [navigationSpace]);
   useCurrency();
   const thisMonth = currentMonth();
   const currentSummary = summaries.find((summary) => summary.month === thisMonth);
@@ -182,7 +185,7 @@ export default function DashboardScreen() {
         keyExtractor={(item) => item.month}
         renderItem={renderMonth}
         contentContainerClassName="px-page"
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={listContentStyle}
         ListHeaderComponent={
           <View className="gap-4">
             <HubHeader />
@@ -270,6 +273,6 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
-  listContent: { paddingTop: 16, paddingBottom: 16, gap: 12 },
+  listContent: { paddingTop: 16, gap: 12 },
   amount: { fontVariant: ["tabular-nums"] },
 });

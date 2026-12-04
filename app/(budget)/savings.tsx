@@ -29,6 +29,7 @@ import { formatCurrency, formatDate } from "../../src/lib/utils";
 import { currencySymbol, useCurrency } from "../../src/lib/currency";
 import { DatePicker } from "../../src/components/DatePicker";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
+import { useNavigationBarSpace } from "../../src/lib/navigationBarSpace";
 import { useThemeColors } from "../../src/lib/theme";
 import { SavingsGoalCard } from "../../src/components/SavingsGoalCard";
 import { FormDialog } from "../../src/components/ui/FormDialog";
@@ -51,6 +52,8 @@ interface ConfirmAction {
 
 export default function SavingsScreen() {
   const colors = useThemeColors();
+  const navigationSpace = useNavigationBarSpace();
+  const listContentStyle = useMemo(() => [styles.listContent, { paddingBottom: navigationSpace }], [navigationSpace]);
   const currency = useCurrency();
   const [goalAmount, setGoalAmount] = useState(0);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
@@ -407,7 +410,7 @@ export default function SavingsScreen() {
         ListHeaderComponent={listHeader}
         showsVerticalScrollIndicator={false}
         contentContainerClassName="px-page"
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={listContentStyle}
       />}
 
       <AnchoredMenu anchor={yearMenuAnchor} onClose={closeYearMenu} align="start" size="regular" items={[
@@ -524,5 +527,5 @@ export default function SavingsScreen() {
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
-  listContent: { paddingTop: 16, paddingBottom: 16 },
+  listContent: { paddingTop: 16 },
 });

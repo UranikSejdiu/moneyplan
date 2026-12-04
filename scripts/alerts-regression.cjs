@@ -41,6 +41,7 @@ function harness(file, overrides = {}, modules = {}) {
     if (id.includes('safe-area')) return { useSafeAreaInsets:()=>({top:24,bottom:16,left:0,right:0}) };
     if (id === 'react-native-reanimated') return { __esModule:true, default:{createAnimatedComponent:c=>'Animated'+c}, FadeInDown:chain, FadeInUp:chain, FadeOutUp:chain, ReduceMotion:{System:'system'}, useReducedMotion:()=>false };
     if (id.endsWith('/monthLabel')) return { monthLabel: (_key, width) => width === 'short' ? 'Nov 2026' : 'November 2026' };
+    if (id.endsWith('/navigationBarSpace')) return {useNavigationBarSpace:()=>0};
     if (id.endsWith('/theme')) return {useTheme:()=>({theme:'light',resolvedTheme:'light',setTheme(){}}),useThemeColors:()=>colors,useThemeVariables:()=>({})};
     if (id.endsWith('/utils')) return {formatCurrency:n=>'€'+n,formatDate:d=>'date:'+d,cn:(...args)=>args.filter(Boolean).join(' '),withAlpha:color=>color};
     if (id.endsWith('/currency')) return {currencySymbol:()=>'€',useCurrency:()=>'EUR',setCurrency:async()=>{},SUPPORTED_CURRENCIES:[{code:'EUR',name:'Euro'},{code:'USD',name:'US dollar'}],...modules.currency};
