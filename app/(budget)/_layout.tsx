@@ -62,6 +62,7 @@ export default function BudgetLayout() {
             <NavigationBar
               tabs={BUDGET_TABS}
               activeTabId={activeTabId}
+              gutter={17}
               onTabPress={(tabId) => {
                 const index = state.routes.findIndex((r) => r.name === tabId);
                 if (index !== -1) {

@@ -2,11 +2,14 @@ import type { ComponentType } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Rect } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { AppIconProps } from "./AppIcons";
 import { Text } from "./ui/Typography";
 import { useThemeColors } from "../lib/theme";
 import { cn } from "../lib/utils";
+
+// Shared by MoneyPlan, My Notes, Tasks and Dhikr. Keep the four copies identical;
+// each app only passes its own page gutter.
 
 export interface NavigationDestination {
   id: string;
@@ -18,9 +21,13 @@ interface NavigationBarProps {
   tabs: readonly NavigationDestination[];
   activeTabId: string;
   onTabPress: (tabId: string) => void;
+  /** The screen's side margin, so the bar lines up with the content above it. */
+  gutter?: number;
 }
 
-export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarProps) {
+const FADE_HEIGHT = 28;
+
+export function NavigationBar({ tabs, activeTabId, onTabPress, gutter = 20 }: NavigationBarProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
@@ -29,20 +36,35 @@ export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarPr
 
   return (
     <View
-      className="px-page"
       style={{
         backgroundColor: colors.background,
         paddingTop: 4,
         paddingBottom: insets.bottom + 8,
+        paddingLeft: insets.left + gutter,
+        paddingRight: insets.right + gutter,
       }}
     >
+      {/* Content scrolling toward the bar fades out instead of stopping at a hard edge. */}
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={styles.fade}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="navigation-fade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
+              <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#navigation-fade)" />
+        </Svg>
+      </View>
       <View
         accessibilityRole="tablist"
         style={[styles.track, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
         {tabs.map(({ id, label, icon: Icon }) => {
           const selected = id === activeTabId;
-          const color = selected ? colors.primaryForeground : colors.mutedForeground;
+          // Selected uses the same quiet fill as chips and segmented controls;
+          // solid primary stays reserved for actions.
+          const color = selected ? colors.onSecondaryContainer : colors.mutedForeground;
           return (
             <Pressable
               key={id}
@@ -56,7 +78,7 @@ export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarPr
               {selected && (
                 <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
                   <Svg width="100%" height="100%">
-                    <Rect width="100%" height="100%" rx={28} ry={28} fill={colors.primary} />
+                    <Rect width="100%" height="100%" rx={28} ry={28} fill={colors.secondaryContainer} />
                   </Svg>
                 </View>
               )}
@@ -73,9 +95,17 @@ export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarPr
 }
 
 const styles = StyleSheet.create({
+  fade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: -FADE_HEIGHT,
+    height: FADE_HEIGHT,
+  },
   track: {
     alignSelf: "center",
     width: "100%",
+    maxWidth: 408,
     flexDirection: "row",
     gap: 4,
     padding: 4,
