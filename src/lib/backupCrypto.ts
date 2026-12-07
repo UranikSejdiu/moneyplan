@@ -66,7 +66,7 @@ export async function encryptBackup(json: string, password: string): Promise<str
 
 /** Authenticate the entire file before exposing any records to the import flow. */
 export async function decryptBackup(json: string, password: string): Promise<string> {
-  if (!isEncryptedBackup(json)) throw new Error("Not an encrypted MoneyPlan backup.");
+  if (!isEncryptedBackup(json)) throw new Error("Not an encrypted Monthly backup.");
   const value = JSON.parse(json) as Partial<ProtectedBackup>;
   // Fixed, versioned parameters prevent a file from selecting an excessive KDF cost.
   if (value.version !== 1 || value.kdf !== "PBKDF2-SHA256" || value.iterations !== ITERATIONS || value.cipher !== "AES-256-GCM") {

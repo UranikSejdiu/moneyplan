@@ -1,6 +1,6 @@
 {
   "id": "budget",
-  "title": "MoneyPlan",
+  "title": "Monthly",
   "packageId": "com.uranik.budget",
   "scheme": "uranikbudget",
   "tagPrefix": "budget-v",

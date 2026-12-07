@@ -123,7 +123,7 @@ export default function SettingsScreen() {
           className="min-h-[56px] flex-row items-center gap-3 rounded-[24px] border border-border bg-surface px-4 py-2 active:opacity-60"
           accessible accessibilityRole="button" accessibilityLabel="Manage app permissions" onPress={() => {
             if (locked.current) return;
-            void Linking.openSettings().catch(() => toast.error("Could not open app settings. Open system Settings and select MoneyPlan.", actionErrorOptions));
+            void Linking.openSettings().catch(() => toast.error("Could not open app settings. Open system Settings and select Monthly.", actionErrorOptions));
           }}>
           <View className="h-9 w-9 items-center justify-center rounded-xl bg-muted">
             <Settings size={18} color={colors.foreground} />

@@ -5,14 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppIconProps } from "./AppIcons";
 import { setNavigationBarHeight } from "../lib/navigationBarSpace";
 import { useThemeColors } from "../lib/theme";
-import { withAlpha } from "../lib/utils";
 
-// Shared by MoneyPlan, My Notes, Tasks and Dhikr. Keep the four copies identical.
+// Shared by Monthly, My Notes, Tasks and Dhikr. Keep the four copies identical.
 //
 // A compact, icon-only pill that floats above the bottom edge, in the style of
-// Instagram's newer navigation. It is drawn in the inverse of the page colour
-// (dark on light, light on dark). The selected icon is shown at full strength
-// and slightly larger; the others are dimmed. Each tab keeps its name for
+// Instagram's newer navigation. It follows the theme: a light grey pill in light
+// mode and a dark grey pill in dark mode, never the inverse of the page. The
+// selected icon is shown at full strength and slightly larger; the others are
+// muted. Each tab keeps its name for
 // screen readers. Tab screens leave room for the pill with useNavigationBarSpace().
 
 export interface NavigationDestination {
@@ -41,7 +41,7 @@ export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarPr
       onLayout={(event) => setNavigationBarHeight(event.nativeEvent.layout.height)}
       style={[styles.bar, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left, paddingRight: insets.right }]}
     >
-      <View accessibilityRole="tablist" style={[styles.pill, { backgroundColor: colors.foreground }]}>
+      <View accessibilityRole="tablist" style={[styles.pill, { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.border }]}>
         {tabs.map(({ id, label, icon: Icon }) => {
           const selected = id === activeTabId;
           return (
@@ -54,7 +54,7 @@ export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarPr
               className="active:opacity-60"
               style={styles.tab}
             >
-              <Icon size={selected ? 24 : 22} color={selected ? colors.background : withAlpha(colors.background, 0.55)} />
+              <Icon size={selected ? 24 : 22} color={selected ? colors.foreground : colors.mutedForeground} />
             </Pressable>
           );
         })}
@@ -76,6 +76,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 6,
     borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
     // A soft lift so the pill reads as floating over content.
     elevation: 6,
     shadowColor: "#000",

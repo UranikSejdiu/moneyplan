@@ -52,7 +52,7 @@ function harness(file, overrides = {}, modules = {}) {
     if (id.endsWith('/autoDeposit')) return {ensureCurrentAutoDeposit:async()=>{},...modules.autoDeposit};
     if (id.endsWith('/savings')) return {isClosingMarkerDescription:()=>false,...modules.savings};
     if (id.endsWith('/AnchoredMenu')) return {AnchoredMenu:'AnchoredMenu',useAnchoredMenu:()=>({triggerRef:{current:null},anchor:null,open(){},close(){}})};
-    if (id.endsWith('.json')) return {title:'MoneyPlan'};
+    if (id.endsWith('.json')) return {title:'Monthly'};
     return new Proxy({}, {get:(_target,key)=>key});
   };
   const module = { exports:{} };
@@ -65,7 +65,7 @@ const hasAlert = (h,kind,message) => h.events.some(e=>e.kind===kind&&e.message==
 async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPress();await settle();}
 (async()=>{
   // SDK 58 redirects focused hidden tabs. Exercise the installed router's
-  // processing and redirect hook against the actual MoneyPlan layout.
+  // processing and redirect hook against the actual Monthly layout.
   {
     const Tabs = Object.assign(() => null, { Screen: 'TabScreen' });
     const opened = [];
@@ -518,7 +518,7 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
   }
   for(const restored of [true,false]){
     const h=harness('src/components/SettingsScreen.tsx',{pending:{json:'{}',summary:'Backup'}},{'../lib/backup':{importBackup:async()=>({preferencesRestored:restored}),buildBackupEnvelope:async()=>{throw Error('receipt read failed');},previewBackup:()=> 'Verified'}});
-    await find(h.render('default'),n=>n.type==='ConfirmDialog'&&n.props.title==='Import MoneyPlan data?').props.onConfirm();
+    await find(h.render('default'),n=>n.type==='ConfirmDialog'&&n.props.title==='Import Monthly data?').props.onConfirm();
     assert.ok(hasAlert(h,restored?'success':'warning',restored?'Backup imported':'Data imported. Check appearance settings.'));assert.equal(h.state.pending,null);
   }
   for(const status of ['up-to-date','no-releases','error','update']){

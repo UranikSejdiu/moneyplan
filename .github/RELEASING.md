@@ -1,4 +1,4 @@
-# Release MoneyPlan for Android
+# Release Monthly for Android
 
 Use Node from `.nvmrc`. Increase the patch version in `package.json`, both root version entries in `package-lock.json`, and `expo.version` in `app.json`. Increment `expo.android.versionCode`.
 

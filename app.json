@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MoneyPlan",
+    "name": "Monthly",
     "slug": "budget",
     "version": "1.0.28",
     "orientation": "portrait",
@@ -17,7 +17,7 @@
       "versionCode": 29,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#3e5948",
+        "backgroundColor": "#3d5a80",
         "foregroundImage": "./assets/branding/adaptive-foreground.png",
         "monochromeImage": "./assets/branding/monochrome.png"
       },

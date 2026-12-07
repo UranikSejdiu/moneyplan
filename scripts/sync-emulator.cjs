@@ -37,4 +37,4 @@ try {
 run(adb, ['-s', serial, 'install', '-r', path.join(root, 'android/app/build/outputs/apk/debug/app-debug.apk')]);
 run(adb, ['-s', serial, 'shell', 'am', 'force-stop', 'com.uranik.budget']);
 run(adb, ['-s', serial, 'shell', 'am', 'start', '-n', 'com.uranik.budget/.MainActivity']);
-console.log('MoneyPlan synced. The installed emulator build runs without Metro; existing app data is preserved.');
+console.log('Monthly synced. The installed emulator build runs without Metro; existing app data is preserved.');

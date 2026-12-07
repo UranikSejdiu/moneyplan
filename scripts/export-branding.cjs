@@ -3,19 +3,17 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const sharp = require('sharp');
 const out = path.resolve(__dirname, '../assets/branding');
-const sage = '#3e5948', cream = '#f8f9f4', dark = '#111813';
-const geometry = `<defs><mask id="mark"><rect width="1024" height="1024" fill="black"/>
-<g fill="white"><path d="M394 280 483 218Q512 198 541 218L630 280Z"/>
-<path d="m284 356-70 54 70 44Zm456 0 70 54-70 44Z"/>
-<rect x="302" y="300" width="420" height="330" rx="38"/>
-<path d="M194 454Q194 422 218 438L498 615Q512 628 526 615L806 438Q830 422 830 454V748Q830 790 788 790H236Q194 790 194 748Z"/></g>
-<g fill="none" stroke="black" stroke-width="16" stroke-linejoin="round"><path d="M324 484V362Q350 362 350 330H674Q674 362 700 362V484"/>
-<path d="M292 454 499 600Q512 613 525 600L732 454" stroke-width="18" stroke-linecap="round"/>
-<path d="M366 426H404M620 426H658" stroke-linecap="round"/></g>
-<ellipse cx="512" cy="426" rx="75" ry="82" fill="black"/>
-<g fill="none" stroke="white" stroke-width="14" stroke-linecap="square"><path d="M538 388C490 358 464 458 514 465Q528 466 539 455"/><path d="M470 412H521M466 435H515"/></g>
-</mask></defs>`;
-function svg(color,background,wordmark=false,inset=false){return `<svg xmlns="http://www.w3.org/2000/svg" width="${wordmark?1800:1024}" height="1024" viewBox="0 0 ${wordmark?1800:1024} 1024">${geometry}${background?`<rect width="100%" height="100%" fill="${background}"/>`:''}<g transform="${inset ? "translate(112.64 112.64) scale(.78)" : ""}"><rect width="1024" height="1024" fill="${color}" mask="url(#mark)"/></g>${wordmark?`<text x="950" y="555" font-family="sans-serif" font-size="145" font-weight="600" letter-spacing="-5" fill="${color}">MoneyPlan</text>`:''}</svg>`;}
+// Monthly: a calendar page with binder tabs and a three-quarter progress ring.
+// No money imagery, so the launcher icon doesn't read as a banking app.
+const sage = '#3d5a80', cream = '#f8f9f4', dark = '#111813';
+const MARK = `M 282 272 H 340 V 248 A 36 36 0 0 1 412 248 V 272
+H 612 V 248 A 36 36 0 0 1 684 248 V 272 H 742
+A 70 70 0 0 1 812 342 V 742 A 70 70 0 0 1 742 812
+H 282 A 70 70 0 0 1 212 742 V 342 A 70 70 0 0 1 282 272 Z
+M 684 542 A 172 172 0 1 1 512 370 A 32 32 0 0 1 512 434
+A 108 108 0 1 0 620 542 A 32 32 0 0 1 684 542 Z`;
+const geometry = '';
+function svg(color,background,wordmark=false,inset=false){return `<svg xmlns="http://www.w3.org/2000/svg" width="${wordmark?1800:1024}" height="1024" viewBox="0 0 ${wordmark?1800:1024} 1024">${geometry}${background?`<rect width="100%" height="100%" fill="${background}"/>`:''}<g transform="${inset ? "translate(112.64 112.64) scale(.78)" : ""}"><path fill-rule="evenodd" fill="${color}" d="${MARK}"/></g>${wordmark?`<text x="950" y="555" font-family="sans-serif" font-size="145" font-weight="600" letter-spacing="-5" fill="${color}">Monthly</text>`:''}</svg>`;}
 async function png(name,color,background,size=1024){const input=svg(color,background,false,["adaptive-foreground","monochrome"].includes(name));await fs.writeFile(path.join(out,name+'.svg'),input);await sharp(Buffer.from(input)).resize(size,size).png().toFile(path.join(out,name+'.png'));}
 (async()=>{
   await fs.mkdir(out,{recursive:true});
@@ -40,5 +38,5 @@ async function png(name,color,background,size=1024){const input=svg(color,backgr
     tiles.push({input:tile,left:(i%2)*400,top:Math.floor(i/2)*450});
   }
   await sharp({create:{width:800,height:900,channels:4,background:cream}}).composite(tiles).png().toFile(path.join(out,'brand-preview.png'));
-  console.log('MoneyPlan branding exported to '+out);
+  console.log('Monthly branding exported to '+out);
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// Shared by MoneyPlan, My Notes, Tasks and Dhikr. Keep the four copies identical.
+// Shared by Monthly, My Notes, Tasks and Dhikr. Keep the four copies identical.
 //
 // The navigation pill floats over the bottom of the tab screens, so content
 // scrolls behind it. The bar reports its measured height here, and each tab screen adds

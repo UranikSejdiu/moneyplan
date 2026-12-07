@@ -1,12 +1,12 @@
-# MoneyPlan
+# Monthly
 
 An offline Android planner for monthly budgets, savings, and repayments.
 
-![MoneyPlan preview](screenshots/covers/thumbnail.png)
+![Monthly preview](screenshots/covers/thumbnail.png)
 
 [Download the Android APK](https://github.com/UranikSejdiu/moneyplan/releases/latest) · [Light screenshots](screenshots/light) · [Dark screenshots](screenshots/dark)
 
-Previously Budget. The display name is MoneyPlan; the existing package, database, backup format, deep links, release tags, signing key, and APK updater filename remain compatible.
+Previously MoneyPlan, and before that Budget. The display name is Monthly; the existing package, database, backup format, deep links, release tags, signing key, and APK updater filename remain compatible.
 
 Brand assets and editable SVGs live in `assets/branding/`; regenerate with `node scripts/export-branding.cjs`. Both savings deposits and withdrawals, full history, recurring expenses, monthly plans, repayment management, imports, exports, and year closing remain available.
 
@@ -38,7 +38,7 @@ Check all records and tap Export to save a new backup before
 uninstalling Hub. Hub is retired and is not needed after transfer. Android does not automatically move private data between
 packages.
 
-Export saves a plain JSON file. MoneyPlan asks for the original password when
+Export saves a plain JSON file. Monthly asks for the original password when
 you import an older encrypted backup. The internal recovery snapshot stays
 in the app's private storage.
 
@@ -73,7 +73,7 @@ Original source follows the included PolyForm Noncommercial license.
 
 ## Security maintenance
 
-MoneyPlan uses Expo SDK 58, React 19.3 and React Native 0.88.1 with matching
+Monthly uses Expo SDK 58, React 19.3 and React Native 0.88.1 with matching
 native modules. This removes the old Zod 3 tooling dependency and the vulnerable
 query-string/URL-decoder chain. Their compatibility adapter is no longer needed.
 The critical `shell-quote` dependency is also updated.
