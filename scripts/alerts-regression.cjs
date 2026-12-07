@@ -218,7 +218,7 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     const compact = render({});
     assert.ok(!hasText(compact, 'Available now'));
     assert.ok(hasText(compact, 'Left after bills'));
-    find(compact, node => node.props?.accessibilityLabel === 'Expand').props.onPress();
+    find(compact, node => typeof node.props?.accessibilityLabel === 'string' && node.props.accessibilityLabel.startsWith('Show details for ')).props.onPress();
     assert.ok(hasText(render({}), 'Available now'));
   }
   // Every native modal owns an alert host; a root-only host is hidden on Android.
@@ -324,7 +324,7 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     assert.equal(date.props.accessibilityValue.text,'date:2026-11-03');
     assert.ok(nodes(tree).some(n=>n.props?.children==='Amount (€)'),'Amount label uses the selected currency symbol');
     const row=find(tree,n=>n.type==='FlatList').props.renderItem({item:entry,index:0});
-    assert.equal(nodes(row).filter(n=>n.props?.accessibilityLabel==='Edit Bonus').length,2,'Edit actions name the entry');
+    assert.equal(nodes(row).filter(n=>n.props?.accessibilityLabel==='Edit Bonus').length,1,'The whole row is one edit action that names the entry');
     assert.ok(nodes(row).some(n=>Array.isArray(n.props?.children)&&n.props.children[0]==='date:2026-11-03'),'Entry dates are shown in a readable format');
   }
   for(const fail of [false,true]){
@@ -360,19 +360,13 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
       const screen = harness('app/(budget)/budget.tsx', {budget, loans:{}, loading:false, hasPreviousBudget});
       const list = find(screen.render('default'), node => node.type === 'FlatList');
       const props = find(list.props.ListHeaderComponent, node => node.type === 'CustomExpensesHeader').props;
-      let opened = false;
-      const header = harness('src/components/CustomExpensesSection.tsx', {}, {
-        './ui/AnchoredMenu': {AnchoredMenu:'AnchoredMenu', useAnchoredMenu:() => ({open:() => { opened = true; }})},
-      }).render('CustomExpensesHeader', props);
+      const header = harness('src/components/CustomExpensesSection.tsx').render('CustomExpensesHeader', {...props, expenses: []});
+      // Add expense always opens the editor directly; copying is offered separately.
       await click(header, 'Add expense');
-      assert.equal(opened, hasPreviousBudget);
-      if (hasPreviousBudget) {
-        const menu = find(header, node => node.type === 'AnchoredMenu');
-        menu.props.items.find(item => item.key === 'copy').onPress();
-        assert.equal(screen.state.confirmCopy, true);
-        menu.props.items.find(item => item.key === 'new').onPress();
-      }
       assert.deepEqual(screen.state.expenseEditor, {});
+      const copy = nodes(header).find(node => typeof node.props?.label === 'string' && node.props.label.startsWith('Copy from '));
+      assert.equal(Boolean(copy), hasPreviousBudget, 'An empty month offers to copy the previous one');
+      if (copy) { copy.props.onPress(); assert.equal(screen.state.confirmCopy, true); }
     }
   }
   // Expense paid/recurring toggles and month edits use actual persisted outcomes.

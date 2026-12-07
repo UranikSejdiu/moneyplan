@@ -50,7 +50,7 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
         accessible accessibilityRole="button"
         accessibilityLabel={`Open budget for ${monthName}, left after bills ${primaryBalance}`}>
         <Text className={cn("font-semibold text-foreground", featured ? "mb-2 text-xl" : "min-w-0 shrink text-base")}>{monthName}</Text>
-        <View className={featured ? "" : "max-w-[55%] shrink items-end"}>
+        <View className={featured ? "" : "max-w-[50%] shrink items-end"}>
           <Text className="text-label-medium text-muted-foreground">Left after bills</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontVariant: ["tabular-nums"] }}
             className={cn("font-semibold", featured ? "text-[34px]" : "text-right text-base", primaryAmount < 0 ? "text-destructive" : "text-foreground")}>
@@ -59,9 +59,13 @@ export const BudgetMonthCard = memo(function BudgetMonthCard({ summary, onOpen, 
           {featured && <Text className="text-label-medium text-muted-foreground">After all bills and your savings target</Text>}
         </View>
       </Pressable>
-      <IconButton icon={ChevronDown} className={isExpanded ? "rotate-180" : "rotate-0"}
-        onPress={() => { handleToggle(); }}
-        accessibilityLabel={isExpanded ? "Collapse" : "Expand"} accessibilityState={{ expanded: isExpanded }} />
+      {/* Labelled, so it doesn't read as a second "more" button next to ⋯. */}
+      <Pressable onPress={() => { handleToggle(); }} hitSlop={4}
+        accessibilityRole="button" accessibilityLabel={isExpanded ? `Hide details for ${monthName}` : `Show details for ${monthName}`} accessibilityState={{ expanded: isExpanded }}
+        className="min-h-[48px] flex-row items-center gap-1 rounded-full pl-2 pr-1 active:opacity-70">
+        <Text className="text-label-large font-medium text-foreground">Details</Text>
+        <View className={isExpanded ? "rotate-180" : "rotate-0"}><ChevronDown size={16} color={colors.foreground} /></View>
+      </Pressable>
       <View>
         <IconButton icon={MoreHorizontal} selected={menuOpen} onPress={() => { setMenuOpen(true); }}
           accessibilityLabel={`Options for ${monthName}`} accessibilityState={{ expanded: menuOpen }} />

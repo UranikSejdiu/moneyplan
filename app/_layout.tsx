@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Stack, SplashScreen, useRouter, usePathname } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Stack, SplashScreen } from "expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
 import { AppErrorScreen } from "../src/components/AppErrorScreen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BackHandler, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { AppAlerts } from "../src/components/AppAlerts";
@@ -12,7 +12,6 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import "../global.css";
 import { ThemeProvider, useTheme, useThemeVariables } from "../src/lib/theme";
 import { initializeAppData } from "../src/lib/bootstrap";
-import { ConfirmDialog } from "../src/components/ConfirmDialog";
 import { UpdateProvider } from "../src/lib/UpdateContext";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {
@@ -22,28 +21,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {
 function RootLayoutInner() {
   const { resolvedTheme } = useTheme();
   const themeVariables = useThemeVariables();
-  const router = useRouter();
-  const pathname = usePathname();
-  const pathnameRef = useRef(pathname);
-
-  useEffect(() => {
-    pathnameRef.current = pathname;
-  }, [pathname]);
-  const [showExitDialog, setShowExitDialog] = useState(false);
-
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        if (pathnameRef.current.includes("/settings")) return false;
-        if (router.canGoBack()) return false;
-        setShowExitDialog(true);
-        return true;
-      }
-    );
-    return () => subscription.remove();
-  }, [router]);
-
+  // Back at the root leaves the app without asking, as Android users expect.
   return (
     <View
       className="flex-1 bg-background"
@@ -54,16 +32,6 @@ function RootLayoutInner() {
         <Stack.Screen name="(budget)" />
       </Stack>
       <AppAlerts />
-      <ConfirmDialog
-        visible={showExitDialog}
-        title="Exit app?"
-        message="Are you sure you want to leave the app?"
-        confirmLabel="Exit"
-        cancelLabel="Cancel"
-        destructive
-        onClose={() => setShowExitDialog(false)}
-        onConfirm={() => BackHandler.exitApp()}
-      />
     </View>
   );
 }

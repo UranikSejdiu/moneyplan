@@ -34,7 +34,7 @@ import { MonthlySummarySection } from "../../src/components/MonthlySummarySectio
 import { ExpenseEditor } from "../../src/components/ExpenseEditor";
 import { BudgetMonthEditor } from "../../src/components/BudgetMonthEditor";
 import { Button, IconButton } from "../../src/components/ui/Button";
-import { ArrowLeft, Pencil } from "../../src/components/AppIcons";
+import { ArrowLeft, Copy, Pencil } from "../../src/components/AppIcons";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { formatCurrency } from "../../src/lib/utils";
 import { useCurrency } from "../../src/lib/currency";
@@ -483,11 +483,13 @@ export default function BudgetScreen() {
               </View>
             </View>}
           </View>
-          <CustomExpensesHeader expenses={expenses} onAdd={() => setExpenseEditor({})} onCopy={hasPreviousBudget ? () => setConfirmCopy(true) : undefined} />
+          <CustomExpensesHeader expenses={expenses} onAdd={() => setExpenseEditor({})} onCopy={hasPreviousBudget ? () => setConfirmCopy(true) : undefined} copyLabel={`Copy from ${previousMonthLabel}`} />
         </View>
       }
       ListFooterComponent={
         <View className="mt-4 gap-4">
+          {/* With expenses already here, copying only fills in what's missing; keep it quiet. */}
+          {hasPreviousBudget && expenses.length > 0 && <Button variant="text" icon={Copy} className="-mt-2 self-start" label={`Copy missing expenses from ${previousMonthLabel}`} onPress={() => setConfirmCopy(true)} />}
           {activePayments.length > 0 && <View className="gap-2.5">
             <View className="flex-row flex-wrap items-baseline gap-x-2">
               <Text accessibilityRole="header" className="text-base font-semibold text-foreground">{"Loan & card payments"}</Text>

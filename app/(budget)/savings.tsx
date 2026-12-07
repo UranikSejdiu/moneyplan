@@ -2,7 +2,7 @@ import { actionErrorOptions } from "../../src/lib/actionErrorOptions";
 import { Text, TextInput } from "../../src/components/ui/Typography";
 import { useState, useCallback, useMemo, useRef } from "react";
 import { View, Pressable, StyleSheet, FlatList, ActivityIndicator, type ListRenderItemInfo } from "react-native";
-import { Pencil, ArrowDownLeft, ArrowUpRight, Archive, ChevronDown, Lock } from "../../src/components/AppIcons";
+import { ChevronRight, ArrowDownLeft, ArrowUpRight, Archive, ChevronDown, Lock } from "../../src/components/AppIcons";
 import { useFocusEffect } from "expo-router";
 import { toast } from "sonner-native";
 import { loadSavingsGoal, loadBudget, currentMonth } from "../../src/lib/budget";
@@ -34,7 +34,7 @@ import { useThemeColors } from "../../src/lib/theme";
 import { SavingsGoalCard } from "../../src/components/SavingsGoalCard";
 import { FormDialog } from "../../src/components/ui/FormDialog";
 import { AnchoredMenu, useAnchoredMenu } from "../../src/components/ui/AnchoredMenu";
-import { Button, IconButton } from "../../src/components/ui/Button";
+import { Button } from "../../src/components/ui/Button";
 import { parseNumberInput } from "../../src/lib/numberInput";
 
 function todayDate(): string {
@@ -328,15 +328,17 @@ export default function SavingsScreen() {
       const locked = entry.isClosing;
       const Icon = isDeposit ? ArrowDownLeft : ArrowUpRight;
       return <View className={`border-x border-border bg-surface px-4 ${index === 0 ? "rounded-t-[24px] border-t pt-1" : ""} ${isLast ? "rounded-b-[24px] border-b pb-1" : ""}`}>
-        <View className={`min-h-[62px] flex-row items-center gap-3 py-2 ${isLast ? "" : "border-b border-border"}`}>
+        <Pressable disabled={!!locked} onPress={() => handleTapEntry(entry)} accessibilityRole={locked ? undefined : "button"} accessibilityLabel={locked ? undefined : `Edit ${entry.description}`}
+          className={`min-h-[62px] flex-row items-center gap-3 py-2 active:opacity-70 ${isLast ? "" : "border-b border-border"}`}>
           <View className={`h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isDeposit ? "bg-deposit-container" : "bg-withdraw-container"}`}><Icon size={18} color={isDeposit ? colors.deposit : colors.withdraw} /></View>
-          <Pressable disabled={!!locked} onPress={() => handleTapEntry(entry)} className="min-h-[44px] min-w-0 flex-1 justify-center gap-1" accessibilityRole="button" accessibilityLabel={`Edit ${entry.description}`}>
+          <View className="min-h-[44px] min-w-0 flex-1 justify-center gap-1">
             <Text className="text-base font-semibold text-foreground" numberOfLines={1}>{entry.description}</Text>
             <Text className="text-xs text-muted-foreground">{formatDate(entry.date)} · {badgeLabel}</Text>
             <Text className={`text-sm font-semibold ${amountColor}`}>{sign}{formatCurrency(entry.amount)}</Text>
-          </Pressable>
-          {locked ? <View className="h-11 w-11 items-center justify-center" accessible accessibilityRole="image" accessibilityLabel="Protected opening balance"><Lock size={18} color={colors.mutedForeground} /></View> : <IconButton icon={Pencil} accessibilityLabel={`Edit ${entry.description}`} onPress={() => handleTapEntry(entry)} />}
-        </View>
+          </View>
+          {/* › means the row opens its editor; ⋯ elsewhere means a menu of actions. */}
+          {locked ? <View className="h-11 w-11 items-center justify-center" accessible accessibilityRole="image" accessibilityLabel="Protected opening balance"><Lock size={18} color={colors.mutedForeground} /></View> : <View className="h-11 w-6 items-center justify-center"><ChevronRight size={18} color={colors.mutedForeground} /></View>}
+        </Pressable>
       </View>;
     },
     [entries.length, handleTapEntry, colors.mutedForeground, colors.deposit, colors.withdraw]

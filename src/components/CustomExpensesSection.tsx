@@ -19,8 +19,7 @@ interface Props {
   onToggleRecurring?: (expense: Expense, next: boolean) => void;
 }
 
-export function CustomExpensesHeader({ expenses, onAdd, onCopy }: Pick<Props, "expenses" | "onAdd"> & { onCopy?: () => void }) {
-  const { triggerRef, anchor, open, close } = useAnchoredMenu();
+export function CustomExpensesHeader({ expenses, onAdd, onCopy, copyLabel }: Pick<Props, "expenses" | "onAdd"> & { onCopy?: () => void; copyLabel?: string }) {
   const unpaid = expenses.reduce((sum, expense) => expense.paid ? sum : sum + expense.amount, 0);
   return <View className="gap-2.5">
     <View className="flex-row flex-wrap items-center justify-between gap-x-2">
@@ -28,18 +27,13 @@ export function CustomExpensesHeader({ expenses, onAdd, onCopy }: Pick<Props, "e
         <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Expenses</Text>
         {expenses.length > 0 && <Text className="text-label-medium text-muted-foreground">{`${formatCurrency(unpaid)} unpaid`}</Text>}
       </View>
-      <View ref={triggerRef} collapsable={false}>
-        <Button icon={Plus} label="Add expense" onPress={onCopy ? open : onAdd}
-          accessibilityState={onCopy ? { expanded: anchor !== null } : undefined} />
-      </View>
+      {/* Adding is the common case, so it opens the editor straight away. */}
+      <Button icon={Plus} label="Add expense" onPress={onAdd} />
     </View>
-    {expenses.length === 0 && <View className="rounded-[24px] border border-border bg-surface px-4 py-3">
+    {expenses.length === 0 && <View className="items-start gap-3 rounded-[24px] border border-border bg-surface px-4 py-3">
       <Text className="text-body-medium text-muted-foreground">No expenses</Text>
+      {onCopy && <Button variant="secondary" icon={Copy} label={copyLabel ?? "Copy from previous month"} onPress={onCopy} />}
     </View>}
-    {onCopy && <AnchoredMenu anchor={anchor} onClose={close} size="regular" items={[
-      { key: "new", label: "New expense", icon: Plus, onPress: onAdd },
-      { key: "copy", label: "Copy from previous month", icon: Copy, onPress: onCopy },
-    ]} />}
   </View>;
 }
 
