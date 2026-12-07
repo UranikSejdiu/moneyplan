@@ -38,11 +38,14 @@ import { ArrowLeft, Copy, Pencil } from "../../src/components/AppIcons";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { formatCurrency } from "../../src/lib/utils";
 import { useCurrency } from "../../src/lib/currency";
+import { useNavigationBarSpace } from "../../src/lib/navigationBarSpace";
 
 const renderBudgetScroll = (props: ScrollViewProps) => <KeyboardAwareScrollView {...props} className="flex-1 bg-background" bottomOffset={16} />;
 
 export default function BudgetScreen() {
   const router = useRouter();
+  // Month details keep the navigation pill, so the list leaves room for it.
+  const navigationSpace = useNavigationBarSpace();
   useCurrency();
   const [editingMonth, setEditingMonth] = useState(false);
   const [confirmCopy, setConfirmCopy] = useState(false);
@@ -438,7 +441,8 @@ export default function BudgetScreen() {
   return (
     <><FlatList
       className="flex-1 bg-background"
-      contentContainerClassName="w-full px-page pt-4 pb-6"
+      contentContainerClassName="w-full px-page pt-4"
+      contentContainerStyle={{ paddingBottom: navigationSpace }}
       data={expenses}
       keyExtractor={(expense) => String(expense.id)}
       renderScrollComponent={renderBudgetScroll}

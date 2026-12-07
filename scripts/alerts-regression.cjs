@@ -218,7 +218,7 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     const compact = render({});
     assert.ok(!hasText(compact, 'Available now'));
     assert.ok(hasText(compact, 'Left after bills'));
-    find(compact, node => typeof node.props?.accessibilityLabel === 'string' && node.props.accessibilityLabel.startsWith('Show details for ')).props.onPress();
+    find(compact, node => node.props?.accessibilityLabel === 'Expand').props.onPress();
     assert.ok(hasText(render({}), 'Available now'));
   }
   // Every native modal owns an alert host; a root-only host is hidden on Android.
