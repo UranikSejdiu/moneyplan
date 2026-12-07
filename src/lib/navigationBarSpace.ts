@@ -3,13 +3,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Shared by MoneyPlan, My Notes, Tasks and Dhikr. Keep the four copies identical.
 //
-// The navigation bar is docked over the bottom of the tab screens, so content
+// The navigation pill floats over the bottom of the tab screens, so content
 // scrolls behind it. The bar reports its measured height here, and each tab screen adds
 // that much space at the end of its scrolling content so the last item can
 // scroll clear of the bar.
 
-/** One tab row (56) plus the hairline on top. */
-const ESTIMATED_BAR_HEIGHT = 57;
+/** The pill (56) plus 12 below it. */
+const ESTIMATED_BAR_HEIGHT = 68;
 /** Room between the last item and the top of the bar. */
 const GAP = 12;
 

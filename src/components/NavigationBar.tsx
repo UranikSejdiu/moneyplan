@@ -3,17 +3,17 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppIconProps } from "./AppIcons";
-import { Text } from "./ui/Typography";
 import { setNavigationBarHeight } from "../lib/navigationBarSpace";
 import { useThemeColors } from "../lib/theme";
-import { cn } from "../lib/utils";
+import { withAlpha } from "../lib/utils";
 
 // Shared by MoneyPlan, My Notes, Tasks and Dhikr. Keep the four copies identical.
 //
-// A flat bar docked to the bottom edge: full width, solid background and a
-// hairline on top, so scrolling content disappears cleanly behind it and
-// nothing shows through below it. Tab screens leave room for it with
-// useNavigationBarSpace().
+// A compact, icon-only pill that floats above the bottom edge, in the style of
+// Instagram's newer navigation. It is drawn in the inverse of the page colour
+// (dark on light, light on dark). The selected icon is shown at full strength
+// and slightly larger; the others are dimmed. Each tab keeps its name for
+// screen readers. Tab screens leave room for the pill with useNavigationBarSpace().
 
 export interface NavigationDestination {
   id: string;
@@ -36,21 +36,14 @@ export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarPr
 
   return (
     <View
+      // Touches around the pill reach the content behind it.
+      pointerEvents="box-none"
       onLayout={(event) => setNavigationBarHeight(event.nativeEvent.layout.height)}
-      style={[styles.bar, {
-        backgroundColor: colors.background,
-        borderTopColor: colors.border,
-        paddingBottom: insets.bottom,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-      }]}
+      style={[styles.bar, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left, paddingRight: insets.right }]}
     >
-      <View accessibilityRole="tablist" style={styles.row}>
+      <View accessibilityRole="tablist" style={[styles.pill, { backgroundColor: colors.foreground }]}>
         {tabs.map(({ id, label, icon: Icon }) => {
           const selected = id === activeTabId;
-          // Selection is shown by weight and contrast only, like the icons in
-          // most social apps; solid fills stay reserved for actions.
-          const color = selected ? colors.foreground : colors.mutedForeground;
           return (
             <Pressable
               key={id}
@@ -61,10 +54,7 @@ export function NavigationBar({ tabs, activeTabId, onTabPress }: NavigationBarPr
               className="active:opacity-60"
               style={styles.tab}
             >
-              <Icon size={24} color={color} />
-              <Text className={cn("text-center text-label-medium", selected ? "font-semibold" : "font-medium")} style={{ color }}>
-                {label}
-              </Text>
+              <Icon size={selected ? 24 : 22} color={selected ? colors.background : withAlpha(colors.background, 0.55)} />
             </Pressable>
           );
         })}
@@ -79,22 +69,24 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
   },
-  row: {
-    alignSelf: "center",
-    width: "100%",
-    maxWidth: 480,
+  pill: {
     flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    // A soft lift so the pill reads as floating over content.
+    elevation: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
   },
   tab: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 56,
+    width: 60,
+    height: 56,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
-    paddingHorizontal: 4,
-    paddingVertical: 6,
   },
 });
