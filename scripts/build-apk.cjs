@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, '..');
 process.env.NODE_ENV = 'production';
 const profile = process.env.ANDROID_BUILD_PROFILE || 'universal';
 if (!['universal', 'arm64-test'].includes(profile)) throw new Error('Unknown Android build profile');
-// CI already lints in `npm run validate`, so the release lint only runs locally.
+// CI already lints in `pnpm run validate`, so the release lint only runs locally.
 const lint = process.env.CI === 'true' ? ['-x', 'lintVitalRelease'] : ['lintVitalRelease'];
 const gradleArgs = [...lint, 'assembleRelease', '--build-cache', '--profile', '--console=plain'];
 if (profile === 'arm64-test') gradleArgs.push('-PreactNativeArchitectures=arm64-v8a');

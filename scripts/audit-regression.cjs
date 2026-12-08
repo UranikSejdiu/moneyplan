@@ -8,7 +8,7 @@ const { DatabaseSync } = require('node:sqlite');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 const identity = require('../src/appIdentity.json');
-const fixture = require('./fixtures/hub-v7.json');
+const fixture = require('./fixtures/backup-v1.json');
 const sqlite = new DatabaseSync(':memory:');
 const files = new Map();
 let failSql = false, failDisk = false, documentCancelled = false, documentWriteFailed = false;
@@ -66,7 +66,6 @@ const native = {
   },
   'expo-sharing': { isAvailableAsync: async () => true, shareAsync: async uri => { shared = uri; } },
   'expo-application': { nativeApplicationVersion: '1.0.0' },
-  'expo-crypto': { getRandomBytesAsync: async n => new Uint8Array(require('node:crypto').randomBytes(n)) },
   'react-native': { Platform: { OS: 'android' } },
   'expo': { isRunningInExpoGo: () => false, requireOptionalNativeModule: name => name === 'ReminderAccess' ? { getStatus: () => ({ exactAlarms: true, batteryUnrestricted: false }) } : {} },
   'expo-notifications': {
@@ -86,7 +85,7 @@ function load(file) {
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   const requireMock = name => {
     if (name in native) return native[name];
-    if (name.startsWith('@noble/') || name === '@scure/base' || name === 'clsx' || name === 'tailwind-merge') return require(name);
+    if (name === 'clsx' || name === 'tailwind-merge') return require(name);
     if (name.startsWith('.')) { const target = path.resolve(path.dirname(file), name); return load(fs.existsSync(target) ? target : target + '.ts'); }
     throw new Error('Unexpected native dependency ' + name);
   };
@@ -109,7 +108,9 @@ const plain = value => JSON.parse(JSON.stringify(value));
   stored.set('haptics_enabled', 'legacy-value');
   await backup.importBackup(json);
   assert.equal(stored.get('haptics_enabled'), 'legacy-value', 'Legacy backups cannot reactivate tap vibration');
-  assert.equal(JSON.stringify(fixture), json, 'Transfer never mutates the Hub backup');
+  assert.equal(JSON.stringify(fixture), json, 'Import never mutates the backup');
+  const hubBackup = structuredClone(fixture); hubBackup.meta = { ...hubBackup.meta, format: 'personal-hub.backup', version: 7 };
+  assert.throws(() => backup.parseBackup(JSON.stringify(hubBackup)), /another app or an unsupported version/, 'Retired Personal Hub backups are rejected');
   const original = plain(await backup.buildBackupEnvelope());
   // Native Undo restores paid/recurring flags and the original ID atomically.
   if (identity.id === 'budget') {
@@ -280,7 +281,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
   }
   {
     // Currency is a display preference: EUR by default, persisted, carried by
-    // backups, and ignored when a backup has none (Hub) or an unknown code.
+    // backups, and ignored when a backup has none or an unknown code.
     const currency = load(path.join(root, 'src/lib/currency.ts'));
     const utils = load(path.join(root, 'src/lib/utils.ts'));
     assert.equal(original.preferences.currency, 'EUR', 'New backups carry the default currency');
@@ -303,7 +304,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
     assert.equal(currency.getCurrency(), 'CHF', 'Importing a backup restores its currency');
     assert.equal(currency.currencySymbol(), 'CHF');
     await backup.importBackup(json);
-    assert.equal(currency.getCurrency(), 'CHF', 'Hub backups without a currency keep the current one');
+    assert.equal(currency.getCurrency(), 'CHF', 'Backups without a currency keep the current one');
     const newer = structuredClone(exported); newer.preferences.currency = 'XYZ';
     await backup.importBackup(JSON.stringify(newer));
     assert.equal(currency.getCurrency(), 'CHF', 'A well-formed but unsupported code still imports and is ignored');
@@ -373,20 +374,8 @@ const plain = value => JSON.parse(JSON.stringify(value));
   preferenceFailure = false;
   assert.equal(partial.preferencesRestored, false, 'Preference failures must be reported separately from a successful record import');
   assert.deepEqual(plain((await backup.buildBackupEnvelope()).tables), before);
-  // Legacy formats transfer only the module's historical fields; absent Tasks
-  // tables must never be interpreted as an instruction to delete Tasks data.
-  for (const version of [1, 3, 4, 5, 6, 7]) {
-    const legacy = structuredClone(fixture); legacy.meta.version = version;
-    if (version < 5) { delete legacy.tables.tasks; delete legacy.tables.taskLists; }
-    if (version < 4) { delete legacy.tables.noteItems; legacy.tables.notes = legacy.tables.notes.filter(note => note.kind === 'text').map(({ is_archived, ...note }) => note); }
-    if (version < 2) { delete legacy.tables.repaymentPlans; delete legacy.tables.repaymentPayments; }
-    if (identity.id === 'tasks' && version < 5) assert.throws(() => backup.parseBackup(JSON.stringify(legacy)));
-    else {
-      await backup.importBackup(JSON.stringify(legacy));
-      const exported = await backup.buildBackupEnvelope();
-      backup.parseBackup(JSON.stringify(exported));
-    }
-  }
+  const future = structuredClone(fixture); future.meta.version = 2;
+  assert.throws(() => backup.parseBackup(JSON.stringify(future)), 'Unknown backup versions are rejected');
   await backup.importBackup(json);
   assert.deepEqual(plain((await backup.buildBackupEnvelope()).tables), before);
   if (identity.id === 'tasks') {
@@ -417,5 +406,5 @@ const plain = value => JSON.parse(JSON.stringify(value));
   assert.equal(spawnSync(process.execPath, ['scripts/check-release-tag.cjs'], { cwd: root, env: { ...process.env, RELEASE_TAG: expected }, encoding: 'utf8' }).status, 0);
   assert.notEqual(spawnSync(process.execPath, ['scripts/check-release-tag.cjs'], { cwd: root, env: { ...process.env, RELEASE_TAG: 'dhikr-v1.0.0' }, encoding: 'utf8' }).status, 0);
   await require('./updater-cache-regression.cjs')(root, { tagPrefix: identity.tagPrefix, apkPrefix: identity.apkPrefix ?? identity.title, packageId: identity.packageId });
-  console.log(`Passed ${identity.title}: isolated schema, mixed Hub migration, exact record round trips, document/share exports, cancellation, disk/SQL rollback, recovery, wrong-file rejection, release tag and APK update isolation.`);
+  console.log(`Passed ${identity.title}: isolated schema, fixture import, Hub backup rejection, exact record round trips, document/share exports, cancellation, disk/SQL rollback, recovery, wrong-file rejection, release tag and APK update isolation.`);
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => sqlite.close());

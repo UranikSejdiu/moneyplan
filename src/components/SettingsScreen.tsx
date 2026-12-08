@@ -8,8 +8,6 @@ import { Text } from "./ui/Typography";
 import { Button } from "./ui/Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { UpdateCard } from "./UpdateCard";
-import { BackupPasswordDialog } from "./BackupPasswordDialog";
-import { decryptBackup, isEncryptedBackup } from "../lib/backupCrypto";
 import { useNavigationBarSpace } from "../lib/navigationBarSpace";
 import { useTheme, useThemeColors } from "../lib/theme";
 import { ChevronDown, ChevronRight, Settings } from "./AppIcons";
@@ -33,7 +31,6 @@ export default function SettingsScreen() {
   const [pending, setPending] = useState<{ json: string; summary: string } | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [encryptedFile, setEncryptedFile] = useState<string | null>(null);
   useFocusEffect(useCallback(() => {
     const listener = BackHandler.addEventListener("hardwareBackPress", () => locked.current);
     return () => listener.remove();
@@ -54,21 +51,8 @@ export default function SettingsScreen() {
     const result = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
     if (result.canceled) return null;
     const json = await readBackupFile(result.assets[0].uri);
-    if (isEncryptedBackup(json)) {
-      setEncryptedFile(json);
-      return;
-    }
     setPending({ json, summary: previewBackup(json) });
   });
-  const submitPassword = async (password: string) => {
-    if (locked.current || !encryptedFile) return;
-    locked.current = true; setBusy(true); setActionError(null);
-    try {
-      const json = await decryptBackup(encryptedFile, password);
-      setPending({ json, summary: previewBackup(json) });
-      setEncryptedFile(null);
-    } finally { locked.current = false; setBusy(false); }
-  };
   const confirmImport = () => run(async () => {
     if (!pending) return;
     const result = await importBackup(pending.json);
@@ -143,8 +127,6 @@ export default function SettingsScreen() {
       key: option.code, label: `${option.code} · ${option.name}`, selected: option.code === currency,
       onPress: () => { void setCurrency(option.code).catch(() => toast.error("Could not save the currency.", actionErrorOptions)); },
     }))} />
-    {encryptedFile && <BackupPasswordDialog onSubmit={submitPassword}
-      onClose={() => { if (!locked.current) setEncryptedFile(null); }} />}
     <ConfirmDialog visible={pending !== null} title={`Import ${identity.title} data?`} message={`${pending?.summary ?? ""}\nThis replaces the current records in ${identity.title}.`} error={actionError} confirmLabel="Import" cancelLabel="Cancel" destructive onClose={() => { if (!locked.current) setPending(null); }} onConfirm={confirmImport} />
   </>;
 }

@@ -94,16 +94,3 @@ export function getThemeVariables(colors: ThemeColors): Record<string, string> {
     ])
   );
 }
-
-export const NOTE_COLORS = {
-  default: { light: "bg-card", dark: "bg-card" },
-  yellow: { light: "bg-yellow-100", dark: "bg-yellow-900/30" },
-  green: { light: "bg-green-100", dark: "bg-green-900/30" },
-  blue: { light: "bg-blue-100", dark: "bg-blue-900/30" },
-  pink: { light: "bg-pink-100", dark: "bg-pink-900/30" },
-  purple: { light: "bg-purple-100", dark: "bg-purple-900/30" },
-  orange: { light: "bg-orange-100", dark: "bg-orange-900/30" },
-  red: { light: "bg-red-100", dark: "bg-red-900/30" },
-} as const;
-
-export type NoteColor = keyof typeof NOTE_COLORS;

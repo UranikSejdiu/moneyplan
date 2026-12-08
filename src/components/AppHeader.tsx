@@ -2,7 +2,7 @@ import { Image, View } from "react-native";
 import { Text } from "./ui/Typography";
 import { useThemeColors } from "../lib/theme";
 
-export function HubHeader() {
+export function AppHeader() {
   const colors = useThemeColors();
   return (
     <View className="min-h-[48px] flex-row items-center gap-1">

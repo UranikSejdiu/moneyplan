@@ -6,7 +6,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { Tabs, useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { NavigationBar } from "../../src/components/NavigationBar";
-import { BUDGET_TABS } from "../../src/hub/tabs";
+import { BUDGET_TABS } from "../../src/constants/tabs";
 import { ensureCurrentAutoDeposit } from "../../src/lib/autoDeposit";
 import { useThemeColors } from "../../src/lib/theme";
 

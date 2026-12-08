@@ -24,7 +24,7 @@ import {
   type MonthSummary,
 } from "../../src/lib/budget";
 import { withTransaction } from "../../src/lib/db";
-import { HubHeader } from "../../src/components/HubHeader";
+import { AppHeader } from "../../src/components/AppHeader";
 import { BudgetMonthCard } from "../../src/components/BudgetMonthCard";
 import { BudgetMonthEditor } from "../../src/components/BudgetMonthEditor";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
@@ -188,7 +188,7 @@ export default function DashboardScreen() {
         contentContainerStyle={listContentStyle}
         ListHeaderComponent={
           <View className="gap-4">
-            <HubHeader />
+            <AppHeader />
             {loadState === "ready" && currentSummary && <Text accessibilityRole="header" className="text-base font-semibold text-foreground">This month</Text>}
 
             {loadState === "loading" ? (

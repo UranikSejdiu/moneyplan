@@ -71,7 +71,7 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
     const opened = [];
     const h = harness('app/(budget)/_layout.tsx', {}, {
       'expo-router': { Tabs, useRouter: () => ({ push: href => opened.push(href) }) },
-      '../../src/hub/tabs': { BUDGET_TABS: [{ id: 'index', label: 'Months' }, { id: 'savings', label: 'Savings' }] },
+      '../../src/constants/tabs': { BUDGET_TABS: [{ id: 'index', label: 'Months' }, { id: 'savings', label: 'Savings' }] },
       budget: { loadSavingsGoal: async () => ({ goal_amount: 0 }), loadBudget: async () => null },
     });
     const tree = h.render('default');
@@ -496,25 +496,10 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
       },
     } });
     await click(h.render('default'), 'Export');
-    assert.equal(h.state.encryptedFile, null);
     assert.equal(h.state.busy, false);
     if (outcome === 'cancel') assert.equal(h.events.length, 0);
     else if (outcome === 'success') assert.ok(hasAlert(h, 'success', 'Backup saved'));
     else assert.ok(hasAlert(h, 'error', 'Could not save backup.'));
-  }
-  {
-    const h = harness('src/components/BackupPasswordDialog.tsx', { password: 'legacy backup password' });
-    const tree = h.render('BackupPasswordDialog', { onClose() {}, onSubmit: async () => { throw Error('Wrong password'); } });
-    await click(tree, 'Unlock');
-    assert.equal(h.state.error, 'Wrong password');
-    assert.ok(hasAlert(h, 'error', 'Could not unlock backup.'));
-    assert.equal(h.state.busy, false);
-  }
-  {
-    let imported=0;
-    const h=harness('src/components/SettingsScreen.tsx',{encryptedFile:'protected'}, {'../lib/backup':{previewBackup:()=> 'Verified',importBackup:async()=>{imported++;}},'../lib/backupCrypto':{decryptBackup:async()=>'{"meta":{}}'}});
-    await find(h.render('default'),n=>n.type==='BackupPasswordDialog').props.onSubmit('private backup password');
-    assert.ok(h.state.pending,'Unlocked data still requires import confirmation'); assert.equal(imported,0); assert.equal(h.state.encryptedFile,null);
   }
   for(const restored of [true,false]){
     const h=harness('src/components/SettingsScreen.tsx',{pending:{json:'{}',summary:'Backup'}},{'../lib/backup':{importBackup:async()=>({preferencesRestored:restored}),buildBackupEnvelope:async()=>{throw Error('receipt read failed');},previewBackup:()=> 'Verified'}});

@@ -4,9 +4,8 @@ import { getCurrency, isSupportedCurrency, setCurrency } from "./currency";
 export interface BackupPreferences {
   theme?: "light" | "dark";
   haptics?: boolean;
-  /** ISO 4217 code used to format amounts. Absent in Hub and older MoneyPlan backups. */
+  /** ISO 4217 code used to format amounts. Absent in older backups. */
   currency?: string;
-  notes?: { viewMode: "grid" | "list"; sort: "updated" | "created" | "title" };
 }
 
 export function validateBackupPreferences(value: unknown): BackupPreferences | undefined {
@@ -18,10 +17,6 @@ export function validateBackupPreferences(value: unknown): BackupPreferences | u
   // Any well-formed code is accepted so a backup from a newer version with more
   // currencies still imports; unsupported codes are ignored when applied.
   if (source.currency !== undefined && (typeof source.currency !== "string" || !/^[A-Z]{3}$/.test(source.currency))) throw new Error("Invalid currency preference");
-  if (source.notes !== undefined) {
-    const notes = source.notes as Record<string, unknown>;
-    if (!notes || !["grid", "list"].includes(String(notes.viewMode)) || !["updated", "created", "title"].includes(String(notes.sort))) throw new Error("Invalid Notes preferences");
-  }
   return source as BackupPreferences;
 }
 

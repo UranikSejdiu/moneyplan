@@ -3,14 +3,11 @@ const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const identity = {"apkPrefix": "Budget", "tagPrefix": "budget-v", "packageId": "com.uranik.budget"};
 const { version } = require('../package.json');
-const lock = require('../package-lock.json');
 const { expo } = require('../app.json');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 assert.match(version, /^\d+\.\d+\.\d+$/);
 assert.equal(expo.version, version);
-assert.equal(lock.version, version);
-assert.equal(lock.packages[''].version, version);
 assert.equal(expo.android.package, identity.packageId);
 assert.ok(Number.isSafeInteger(expo.android.versionCode) && expo.android.versionCode > 0);
 const tag = identity.tagPrefix + version;
