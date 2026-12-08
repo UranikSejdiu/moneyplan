@@ -54,9 +54,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   // Keep NativeWind's dark: variants aligned with the app's saved preference.
+  // Pass "system" through: forcing the resolved value calls
+  // Appearance.setColorScheme, which overrides the phone's scheme app-wide, so
+  // useColorScheme() would never report the real device setting again.
   useEffect(() => {
-    colorScheme.set(theme);
-  }, [theme]);
+    colorScheme.set(preference);
+  }, [preference]);
 
   const setTheme = useCallback((next: ThemePreference) => {
     setPreferenceState(next);
