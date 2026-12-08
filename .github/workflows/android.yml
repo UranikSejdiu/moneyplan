@@ -2,7 +2,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: [app.json, package.json]
+    paths: [app.json, package.json, .github/workflows/android.yml]
   workflow_dispatch:
     inputs:
       publish:
@@ -58,6 +58,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # pnpm-workspace.yaml points at a store beside the app folders, a relative
+      # path the cache rejects. CI uses its own absolute store instead.
+      - name: Use an absolute pnpm store path
+        run: echo "PNPM_CONFIG_STORE_DIR=$RUNNER_TEMP/pnpm-store" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
