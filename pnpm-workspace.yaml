@@ -9,6 +9,9 @@ strictPeerDependencies: false
 overrides:
   "glob": "14.0.7"
   "minimatch": "11.0.10"
+  "css-what": "8.1.0"
+  "semver@^6": "6.3.2"
+  "semver@^7": "7.8.6"
 patchedDependencies:
   "eslint-plugin-import@2.32.0": "patches/eslint-plugin-import@2.32.0.patch"
   "expo-intent-launcher@58.0.3": "patches/expo-intent-launcher@58.0.3.patch"
