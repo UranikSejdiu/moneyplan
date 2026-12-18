@@ -12,6 +12,7 @@ export interface RepaymentPlanCardInfo {
   name: string;
   payment: number;
   monthsPaid: number;
+  stillOwed?: number | null;
   term: number;
   startMonth: string | null;
   endMonth: string | null;
@@ -34,7 +35,7 @@ export function RepaymentPlanCard({ info, onEdit, onDelete }: Props) {
       <View className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted"><Icon size={18} color={colors.foreground} /></View>
       <View className="min-w-0 flex-1 gap-0.5">
         <Text className="text-base font-semibold text-foreground" numberOfLines={2}>{info.name}</Text>
-        <Text className="text-label-medium text-muted-foreground">{info.kind === "loan" ? "Loan" : "Credit card"}</Text>
+        <Text className="text-label-medium text-muted-foreground">{info.kind === "loan" ? "Loan" : "Installments"}</Text>
       </View>
       {onEdit ? <ChevronRight size={18} color={colors.mutedForeground} /> : onDelete ? <IconButton icon={Trash2} onPress={onDelete} accessibilityLabel="Delete" /> : null}
     </View>
@@ -43,7 +44,7 @@ export function RepaymentPlanCard({ info, onEdit, onDelete }: Props) {
       <Text className="text-label-medium text-muted-foreground">/ month</Text>
     </View>
     <View className="gap-1.5">
-      <Text className="text-label-medium text-muted-foreground">{info.term > 0 ? `${info.monthsPaid} of ${info.term} paid` : `${info.monthsPaid} payments recorded`}</Text>
+      <Text className="text-label-medium text-muted-foreground">{info.term > 0 ? `${info.monthsPaid} of ${info.term} paid` : `${info.monthsPaid} payments recorded`}{info.stillOwed != null && info.monthsPaid > 0 && info.monthsPaid < info.term ? ` · ${formatCurrency(info.stillOwed)} still owed` : ""}</Text>
       {info.term > 0 && <View accessible accessibilityRole="progressbar" accessibilityLabel="Payments made"
         accessibilityValue={{ min: 0, max: info.term, now: Math.min(info.monthsPaid, info.term) }}
         className="h-1.5 overflow-hidden rounded-full bg-secondary-container">

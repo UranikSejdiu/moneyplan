@@ -118,6 +118,15 @@ const plain = value => JSON.parse(JSON.stringify(value));
     const savings = load(path.join(root, 'src/lib/savings.ts'));
     const repayments = load(path.join(root, 'src/lib/repaymentPlans.ts'));
     const bootstrap = load(path.join(root, 'src/lib/bootstrap.ts'));
+    const car = { kind: 'loan', name: 'Car', amount: 8000, apr: 6.5, payment: 0, term: 48, monthsPaid: 14, startMonth: '2025-10' };
+    assert.equal(repayments.repaymentForMonth(car, '2025-10'), 189.72, 'Calculated loan payments are whole cents');
+    assert.equal(repayments.repaymentForMonth(car, '2029-09'), 189.7, 'The last payment settles the rounding');
+    assert.deepEqual(plain(repayments.repaymentTotals(car)), { total: 9106.54, interest: 1106.54, stillOwed: 5876.84 }, 'Loan totals and balance still owed');
+    assert.equal(repayments.loanPaymentProblem(car), null, 'A calculated payment always pays the loan off');
+    assert.match(repayments.loanPaymentProblem({ ...car, payment: 40 }), /monthly interest/, 'A payment below the interest never ends');
+    assert.match(repayments.loanPaymentProblem({ ...car, payment: 150 }), /still be owed/, 'A payment too small for the term is caught');
+    assert.equal(repayments.loanPaymentProblem({ ...car, payment: 200 }), null);
+    assert.equal(repayments.repaymentTotals({ ...car, kind: 'card', apr: 0, amount: 100, term: 3, monthsPaid: 1 }).stillOwed, 66.67, 'Installments still owed is the payments left');
     const monthTotals = {
       month: '2026-11', income: 900, loanPaid: false, ccPaid: false, totalExpenses: 803.99, paidExpenses: 703.99,
     };

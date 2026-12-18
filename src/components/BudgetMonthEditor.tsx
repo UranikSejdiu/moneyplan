@@ -100,7 +100,7 @@ export function BudgetMonthEditor({ initialMonth, budget, onSave, onClose }: {
                     <Text className="text-sm font-semibold text-foreground">{field.label}</Text>
                     <TextInput accessibilityLabel={field.label} value={field.value} onChangeText={field.change} editable={!busy}
                       keyboardType="decimal-pad" selectTextOnFocus placeholder="0.00" placeholderTextColor={colors.mutedForeground}
-                      className="min-h-[44px] rounded-[8px] border border-outline focus:border-primary px-3 text-base text-foreground" />
+                      className="min-h-[42px] rounded-[8px] border border-outline focus:border-primary px-3 py-1 text-base text-foreground" />
                   </View>)}
                 <Text className="text-sm leading-5 text-muted-foreground">These values are remembered for new months until you change them. Other saved months keep their own income and savings target.</Text>
                 {!valid ? <Text accessibilityLiveRegion="polite" className="text-sm text-destructive">Enter valid, non-negative amounts with up to two decimal places.</Text> : null}

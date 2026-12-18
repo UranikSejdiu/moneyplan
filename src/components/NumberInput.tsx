@@ -21,6 +21,14 @@ interface NumberInputProps {
   onValidityChange?: (valid: boolean) => void;
 }
 
+/** Why a typed value is not accepted, or null when it is. Out-of-range values are flagged, never silently changed. */
+function numberError(num: number | null, min: number, max: number, decimals: number): string | null {
+  if (num === null) return decimals > 0 ? `Invalid number. Use up to ${decimals} decimal places, or 1,200.50 or 1.200,50 for grouped amounts.` : "Invalid number. Use whole numbers only.";
+  if (num > max) return `Must be ${max.toLocaleString("en-US")} or less.`;
+  if (num < min) return `Must be at least ${min.toLocaleString("en-US")}.`;
+  return null;
+}
+
 export function NumberInput({
   value,
   onChange,
@@ -38,7 +46,8 @@ export function NumberInput({
 }: NumberInputProps) {
   const [text, setText] = useState(value === 0 ? "" : String(value));
   const [isFocused, setIsFocused] = useState(false);
-  const [invalid, setInvalid] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const invalid = error !== null;
   const colors = useThemeColors();
 
   const displayText = isFocused || invalid ? text : value === 0 ? "" : String(value);
@@ -52,12 +61,10 @@ export function NumberInput({
     (input: string) => {
       setText(input);
       const num = parseNumberInput(input, decimals);
-      setInvalid(num === null);
-      onValidityChange?.(num !== null);
-      if (num !== null) {
-        const clamped = Math.min(max, Math.max(min, num));
-        onChange(Number(clamped.toFixed(decimals)));
-      }
+      const message = numberError(num, min, max, decimals);
+      setError(message);
+      onValidityChange?.(message === null);
+      if (num !== null && message === null) onChange(Number(num.toFixed(decimals)));
     },
     [min, max, decimals, onChange, onValidityChange]
   );
@@ -65,16 +72,13 @@ export function NumberInput({
   const handleBlur = useCallback(() => {
     setIsFocused(false);
     const num = parseNumberInput(text, decimals);
-    setInvalid(num === null);
-    onValidityChange?.(num !== null);
-    if (num === null) {
-      return;
-    } else {
-      const clamped = Math.min(max, Math.max(min, num));
-      onChange(Number(clamped.toFixed(decimals)));
-      setText(Number(clamped.toFixed(decimals)).toString());
-      onBlur?.();
-    }
+    const message = numberError(num, min, max, decimals);
+    setError(message);
+    onValidityChange?.(message === null);
+    if (num === null || message !== null) return;
+    onChange(Number(num.toFixed(decimals)));
+    setText(Number(num.toFixed(decimals)).toString());
+    onBlur?.();
   }, [text, min, max, decimals, onChange, onBlur, onValidityChange]);
 
   return (
@@ -91,7 +95,7 @@ export function NumberInput({
         placeholder={placeholder}
         keyboardType="decimal-pad"
         className={cn(
-          "min-h-[48px] min-w-0 flex-1 rounded-lg border bg-card px-2.5 py-2 text-base text-foreground",
+          "min-h-[42px] min-w-0 flex-1 rounded-lg border bg-card px-2.5 py-1 text-base text-foreground",
           invalid ? "border-destructive" : isFocused ? "border-primary" : "border-outline"
         )}
         placeholderTextColor={colors.mutedForeground}
@@ -100,7 +104,7 @@ export function NumberInput({
         <Text className="text-sm text-muted-foreground">{suffix}</Text>
       )}
       </View>
-      {invalid ? <Text accessibilityRole="alert" className="mt-1 text-xs text-destructive">Invalid number. The last valid value is kept. Use 1,200.50 or 1.200,50 for grouped amounts.</Text> : null}
+      {error ? <Text accessibilityRole="alert" className="mt-1 text-xs text-destructive">{error}</Text> : null}
     </View>
   );
 }

@@ -47,7 +47,7 @@ function harness(file, overrides = {}, modules = {}) {
     if (id.endsWith('/currency')) return {currencySymbol:()=>'€',useCurrency:()=>'EUR',setCurrency:async()=>{},SUPPORTED_CURRENCIES:[{code:'EUR',name:'Euro'},{code:'USD',name:'US dollar'}],...modules.currency};
     if (id.endsWith('/numberInput')) return {parseNumberInput:text=>text.trim() ? Number(text) : null};
     if (id.endsWith('/budget')) return api;
-    if (id.endsWith('/repaymentPlans')) return {repaymentForMonth:()=>0,isValidRepaymentInput:()=>true,...modules.repayments};
+    if (id.endsWith('/repaymentPlans')) return {repaymentForMonth:()=>0,isValidRepaymentInput:()=>true,loanPaymentProblem:()=>null,repaymentTotals:()=>null,...modules.repayments};
     if (id.endsWith('/creditCards')) return {installmentEndMonth:()=> '2027-08'};
     if (id.endsWith('/autoDeposit')) return {ensureCurrentAutoDeposit:async()=>{},...modules.autoDeposit};
     if (id.endsWith('/savings')) return {isClosingMarkerDescription:()=>false,...modules.savings};

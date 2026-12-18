@@ -464,7 +464,7 @@ export default function SavingsScreen() {
                   onChangeText={setFormAmount}
                   placeholder="0.00"
                   keyboardType="decimal-pad"
-                  className="mt-[7px] min-h-[44px] rounded-[11px] border border-border/60 bg-card px-3 py-2.5 text-base text-foreground"
+                  className="mt-[7px] min-h-[42px] rounded-[11px] border border-border/60 bg-card px-3 py-1 text-base text-foreground"
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>
@@ -476,7 +476,7 @@ export default function SavingsScreen() {
                   value={formDesc}
                   onChangeText={setFormDesc}
                   placeholder="Description (optional)"
-                  className="mt-[7px] min-h-[44px] rounded-[11px] border border-border/60 bg-card px-3 py-2.5 text-base text-foreground"
+                  className="mt-[7px] min-h-[42px] rounded-[11px] border border-border/60 bg-card px-3 py-1 text-base text-foreground"
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>

@@ -1,6 +1,7 @@
 import * as db from "./db";
 import { MAX_LOAN_AMOUNT, MAX_LOAN_ANNUAL_RATE, MAX_LOAN_TERM_MONTHS, pmt } from "./calculations";
 import { installmentEndMonth, installmentPayments, isCreditCardMonth } from "./creditCards";
+import { formatCurrency } from "./utils";
 
 export type RepaymentKind = "loan" | "card";
 
@@ -103,7 +104,61 @@ export function repaymentForMonth(plan: RepaymentPlan, month: string): number {
     const installments = installmentPayments({ balance: plan.amount, installments: plan.term });
     return installments ? (month === end ? installments.final : installments.regular) : 0;
   }
-  return plan.payment > 0 ? plan.payment : pmt(plan.amount, plan.apr, plan.term);
+  if (plan.payment > 0) return plan.payment;
+  if (plan.unbounded) return pmt(plan.amount, plan.apr, plan.term);
+  const payments = loanPayments(plan.amount, plan.apr, plan.term);
+  return payments ? (month === end ? payments.final : payments.regular) : 0;
+}
+
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+/** A calculated loan in whole cents: the last payment settles what rounding left over. */
+export function loanPayments(amount: number, apr: number, term: number): { regular: number; final: number } | null {
+  const exact = pmt(amount, apr, term);
+  if (exact <= 0) return null;
+  const regular = cents(exact);
+  const rate = apr / 100 / 12;
+  let balance = amount;
+  for (let index = 1; index < term; index++) balance = balance * (1 + rate) - regular;
+  const final = cents(balance * (1 + rate));
+  return { regular, final: final > 0 ? final : regular };
+}
+
+/**
+ * What a fixed-length plan costs in total, and what is still owed after the recorded payments.
+ * For a loan with a known amount, "still owed" is the balance after interest, not the sum of the payments left.
+ */
+export function repaymentTotals(plan: RepaymentInput): { total: number; interest: number | null; stillOwed: number } | null {
+  if (plan.unbounded || plan.term <= 0) return null;
+  const payments = plan.kind === "card" ? installmentPayments({ balance: plan.amount, installments: plan.term })
+    : plan.payment > 0 ? { regular: plan.payment, final: plan.payment }
+    : loanPayments(plan.amount, plan.apr, plan.term);
+  if (!payments) return null;
+  const total = cents(payments.regular * (plan.term - 1) + payments.final);
+  const paid = Math.min(plan.monthsPaid, plan.term);
+  const remaining = plan.term - paid;
+  let stillOwed = remaining === 0 ? 0 : cents(payments.regular * (remaining - 1) + payments.final);
+  if (plan.kind === "loan" && plan.amount > 0 && remaining > 0) {
+    const rate = plan.apr / 100 / 12;
+    let balance = plan.amount;
+    for (let index = 0; index < paid; index++) balance = balance * (1 + rate) - payments.regular;
+    stillOwed = Math.max(0, cents(balance));
+  }
+  const interest = plan.kind === "loan" && plan.amount > 0 ? Math.max(0, cents(total - plan.amount)) : null;
+  return { total, interest, stillOwed };
+}
+
+/** Why a typed monthly payment cannot pay the loan off in its term, or null when it can. */
+export function loanPaymentProblem(plan: RepaymentInput): string | null {
+  if (plan.kind !== "loan" || plan.unbounded || plan.payment <= 0 || plan.amount <= 0 || plan.term <= 0) return null;
+  const rate = plan.apr / 100 / 12;
+  if (rate > 0 && plan.payment <= plan.amount * rate) {
+    return `This doesn’t cover the monthly interest of ${formatCurrency(cents(plan.amount * rate))}, so the loan would never be paid off.`;
+  }
+  let balance = plan.amount;
+  for (let index = 0; index < plan.term && balance > 0; index++) balance = balance * (1 + rate) - plan.payment;
+  if (balance >= 0.01) return `After ${plan.term} payments, ${formatCurrency(cents(balance))} would still be owed. Raise the payment or the number of payments.`;
+  return null;
 }
 
 export async function paidRepaymentIds(month: string, exec: db.DbExecutor = db.defaultExecutor): Promise<Set<number>> {

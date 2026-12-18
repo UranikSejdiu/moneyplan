@@ -57,7 +57,7 @@ export function ExpenseEditor({ expense, onSave, onClose, onDelete }: {
     catch { if (mounted.current) { setError(true); toast.error("Failed to update expense."); } }
     finally { busyRef.current = false; if (mounted.current) setBusy(false); }
   };
-  const inputClass = "min-h-[44px] rounded-[8px] border border-outline focus:border-primary px-3 py-2.5 text-base text-foreground";
+  const inputClass = "min-h-[42px] rounded-[8px] border border-outline focus:border-primary px-3 py-1 text-base text-foreground";
   return <>
     <FormDialog title={expense ? "Edit expense" : "Add expense"} busy={busy} onClose={close} footer={
       <View className="flex-row flex-wrap items-center justify-end gap-2">

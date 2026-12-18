@@ -52,7 +52,7 @@ export function Checkbox({ checked, size = "md", displayOnly = false, children,
       accessibilityState={{ ...accessibilityState, checked, disabled }}
       disabled={disabled}
       className={cn(
-        "min-h-[48px] flex-row items-center gap-2 rounded-lg active:bg-muted active:opacity-70",
+        "min-h-[48px] flex-row items-center gap-2 rounded-lg",
         !children && "h-12 w-12 justify-center",
         disabled && "opacity-50",
         className

@@ -4,7 +4,7 @@ import { View, Pressable } from "react-native";
 import { Plus, Trash2, Repeat, MoreHorizontal, Copy } from "./AppIcons";
 import { useThemeColors } from "../lib/theme";
 import { type Expense } from "../lib/budget";
-import { formatCurrency, withAlpha } from "../lib/utils";
+import { formatCurrency } from "../lib/utils";
 import { NumberInput } from "./NumberInput";
 import { Checkbox } from "./ui/Checkbox";
 import { Button, IconButton } from "./ui/Button";
@@ -53,7 +53,6 @@ export const CustomExpenseRow = memo(function CustomExpenseRow({ expense, isLast
           onPress={() => { onUpdate(expense.id, { paid: !expense.paid }); }}
           className="shrink-0"
           accessibilityLabel={`Paid: ${expense.category || "Add category…"}`}
-          android_ripple={{ color: withAlpha(colors.primary, 0.125) }}
         />
 
         {editing === "category" ? (
