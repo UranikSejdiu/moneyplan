@@ -1,6 +1,6 @@
 {
   "name": "budget",
-  "version": "1.0.31",
+  "version": "1.0.32",
   "main": "expo-router/entry",
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
