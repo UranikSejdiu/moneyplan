@@ -28,6 +28,7 @@ import {
   type Expense,
 } from "../../src/lib/budget";
 import { listRepaymentPlans, paidRepaymentIds, repaymentForMonth, setRepaymentPaid, type RepaymentPlan } from "../../src/lib/repaymentPlans";
+import { showUndoAlert } from "../../src/components/AppAlerts";
 import { RepaymentPaymentSection } from "../../src/components/RepaymentPaymentSection";
 import { CustomExpensesHeader, CustomExpenseRow } from "../../src/components/CustomExpensesSection";
 import { MonthlySummarySection } from "../../src/components/MonthlySummarySection";
@@ -225,7 +226,17 @@ export default function BudgetScreen() {
         else next.delete(planId);
         return next;
       });
-      toast.success(nextPaid ? "Marked paid" : "Marked unpaid");
+      showUndoAlert(nextPaid ? "Marked paid" : "Marked unpaid", () => {
+        void setRepaymentPaid(planId, month, !nextPaid).then((restored) => {
+          setRepayments((current) => current.map((plan) => plan.id === planId ? restored : plan));
+          setPaidRepayments((current) => {
+            const next = new Set(current);
+            if (nextPaid) next.delete(planId);
+            else next.add(planId);
+            return next;
+          });
+        }).catch(() => toast.error("Failed to update loan.", actionErrorOptions));
+      });
     } catch {
       toast.error("Failed to update loan.", actionErrorOptions);
     } finally {
@@ -263,7 +274,14 @@ export default function BudgetScreen() {
       if (fields.paid !== undefined) {
         try {
           await updateExpense(id, { paid: fields.paid });
-          toast.success(fields.paid ? "Marked paid" : "Marked unpaid");
+          const paid = fields.paid;
+          showUndoAlert(paid ? "Marked paid" : "Marked unpaid", () => {
+            setExpenses((prev) => prev.map((e) => (e.id === id ? { ...e, paid: !paid } : e)));
+            void updateExpense(id, { paid: !paid }).catch(() => {
+              setExpenses((prev) => prev.map((e) => (e.id === id ? { ...e, paid } : e)));
+              toast.error("Failed to update expense.", actionErrorOptions);
+            });
+          });
         } catch {
           if (prevExpense) {
             setExpenses((prev) =>
@@ -310,15 +328,19 @@ export default function BudgetScreen() {
         const deleted = await removeExpenseWithUndo(id);
         let restored = false;
         let restoring = false;
-        toast("Expense deleted", { duration: 10000, action: { label: "Undo", onClick: () => {
+        const restore = () => {
           if (restored || restoring) return;
           restoring = true;
           void restoreDeletedExpense(deleted).then(expense => {
             restored = true;
             if (budgetIdRef.current === expense.budget_id) setExpenses(current => [...current.filter(item => item.id !== expense.id), expense].sort((a, b) => a.id - b.id));
             toast.success("Expense restored");
-          }).catch(() => toast.error("Could not restore expense. Try again.", actionErrorOptions)).finally(() => { restoring = false; });
-        } } });
+          }).catch(() => {
+            const failed = toast.error("Could not restore expense.", { ...actionErrorOptions,
+              action: <Button label="Try again" variant="text" onPress={() => { toast.dismiss(failed); restore(); }} /> });
+          }).finally(() => { restoring = false; });
+        };
+        showUndoAlert("Expense deleted", restore, 10000);
         cancelExpenseUpdate(id);
         setExpenses((curr) => curr.filter((e) => e.id !== id));
         setExpenseEditor(current => current?.expense?.id === id ? null : current);
@@ -453,7 +475,7 @@ export default function BudgetScreen() {
       windowSize={7}
       removeClippedSubviews={false}
       renderItem={({ item, index }) => (
-        <View className={`border-x border-border bg-surface px-2 ${index === 0 ? "mt-2.5 rounded-t-[24px] border-t" : ""} ${index === expenses.length - 1 ? "rounded-b-[24px] border-b" : ""}`}>
+        <View className={`overflow-hidden border-x border-border bg-surface px-2 ${index === 0 ? "mt-2.5 rounded-t-[24px] border-t" : ""} ${index === expenses.length - 1 ? "rounded-b-[24px] border-b" : ""}`}>
           <CustomExpenseRow expense={item} isLast={index === expenses.length - 1} onUpdate={handleUpdateExpense} onRemove={removeExpense} onToggleRecurring={handleToggleRecurring} onEdit={editExpense} />
         </View>
       )}
@@ -499,7 +521,7 @@ export default function BudgetScreen() {
               <Text accessibilityRole="header" className="text-base font-semibold text-foreground">{"Loan & card payments"}</Text>
               <Text className="text-label-medium text-muted-foreground">{`${formatCurrency(unpaidPayments)} unpaid`}</Text>
             </View>
-            <View className="rounded-[24px] border border-border bg-surface px-2">
+            <View className="overflow-hidden rounded-[24px] border border-border bg-surface px-2">
               {activePayments.map(({ plan, amount }, index) => <RepaymentPaymentSection key={plan.id} plan={plan} payment={amount} paid={paidRepayments.has(plan.id)} last={index === activePayments.length - 1} onToggle={() => { void handleRepaymentToggle(plan.id); }} />)}
             </View>
           </View>}

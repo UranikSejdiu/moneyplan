@@ -34,13 +34,15 @@ export function DatePicker({ value, onChange, onClose, mode = "date", initialDis
 
   const weekdays = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) =>
-      new Date(2024, 0, i).toLocaleDateString(locale, { weekday: "narrow" })
+      // 1 January 2024 is a Monday.
+      new Date(2024, 0, i + 1).toLocaleDateString(locale, { weekday: "narrow" })
     );
   }, [locale]);
 
   const days = useMemo(() => {
     const first = new Date(display.getFullYear(), display.getMonth(), 1);
-    const startDay = first.getDay();
+    // Monday first, the same as Tasks.
+    const startDay = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(
       display.getFullYear(),
       display.getMonth() + 1,

@@ -13,12 +13,17 @@ import "../global.css";
 import { ThemeProvider, useTheme, useThemeVariables } from "../src/lib/theme";
 import { initializeAppData } from "../src/lib/bootstrap";
 import { UpdateProvider } from "../src/lib/UpdateContext";
+import { useBillReminders } from "../src/components/BillReminders";
+import { useAutoExport } from "../src/components/BackupStatus";
+import { autoExportIfDue } from "../src/lib/backup";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {
   // Already hidden or unsupported — safe to ignore.
 });
 
 function RootLayoutInner() {
+  useAutoExport(autoExportIfDue);
+  useBillReminders();
   const { resolvedTheme } = useTheme();
   const themeVariables = useThemeVariables();
   // Back at the root leaves the app without asking, as Android users expect.

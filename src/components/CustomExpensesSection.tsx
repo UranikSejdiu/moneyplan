@@ -1,11 +1,12 @@
 import { Text, TextInput } from "./ui/Typography";
 import { memo, useState } from "react";
 import { View, Pressable } from "react-native";
-import { Plus, Trash2, Repeat, MoreHorizontal, Copy } from "./AppIcons";
+import { Plus, Trash2, Repeat, MoreHorizontal, Copy, Check, RotateCcw } from "./AppIcons";
 import { useThemeColors } from "../lib/theme";
 import { type Expense } from "../lib/budget";
 import { formatCurrency } from "../lib/utils";
 import { NumberInput } from "./NumberInput";
+import { SwipeAction } from "./SwipeAction";
 import { Checkbox } from "./ui/Checkbox";
 import { Button, IconButton } from "./ui/Button";
 import { AnchoredMenu, useAnchoredMenu } from "./ui/AnchoredMenu";
@@ -46,7 +47,9 @@ export const CustomExpenseRow = memo(function CustomExpenseRow({ expense, isLast
   const { triggerRef, anchor, open, close } = useAnchoredMenu();
 
   return (
-    <View className={`py-1 ${isLast ? "" : "border-b border-border/60"}`}>
+    <SwipeAction label={expense.paid ? "Unpaid" : "Paid"} icon={expense.paid ? RotateCcw : Check} disabled={editing !== null}
+      onSwipe={() => onUpdate(expense.id, { paid: !expense.paid })} className="rounded-2xl">
+    <View className={`bg-surface py-1 ${isLast ? "" : "border-b border-border/60"}`}>
       <View className="min-h-[48px] flex-row items-center gap-1">
         <Checkbox
           checked={expense.paid}
@@ -114,5 +117,6 @@ export const CustomExpenseRow = memo(function CustomExpenseRow({ expense, isLast
           onPress: () => { onRemove(expense.id); } },
       ]} />
     </View>
+    </SwipeAction>
   );
 });

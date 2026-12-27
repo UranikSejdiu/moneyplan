@@ -7,6 +7,7 @@ import identity from "../appIdentity.json";
 import { getAppVersion } from "../constants/config";
 import { validateTables, type BackupTables } from "./backupValidation";
 import { saveBackupFile } from "./saveBackupFile";
+import { recordExport, runAutoExport, turnOnAutoExport } from "./backupStatus";
 import { migrateLegacyRepayments } from "./repaymentMigration";
 import { applyBackupPreferences, readBackupPreferences, validateBackupPreferences, type BackupPreferences } from "./backupPreferences";
 
@@ -99,8 +100,12 @@ async function backupJson(): Promise<string> {
 export function hasSafetyBackup(): boolean { return new File(Paths.document, SAFETY).exists; }
 
 export async function exportBackupToFile(): Promise<string | null> {
-  return saveBackupFile(`${identity.id}-backup`, backupJson, exportBackup);
+  const uri = await saveBackupFile(`${identity.id}-backup`, backupJson, exportBackup);
+  if (uri) recordExport();
+  return uri;
 }
+export const turnOnWeeklyExport = () => turnOnAutoExport(`${identity.id}-backup`, backupJson);
+export const autoExportIfDue = () => runAutoExport(`${identity.id}-backup`, backupJson);
 
 export async function exportBackup(): Promise<string> {
   const json = await backupJson();

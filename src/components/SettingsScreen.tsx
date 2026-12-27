@@ -13,7 +13,9 @@ import { useTheme, useThemeColors } from "../lib/theme";
 import { ChevronDown, ChevronRight, Settings } from "./AppIcons";
 import { AnchoredMenu, useAnchoredMenu } from "./ui/AnchoredMenu";
 import { SUPPORTED_CURRENCIES, setCurrency, useCurrency } from "../lib/currency";
-import { exportBackupToFile, importBackup, previewBackup, readBackupFile } from "../lib/backup";
+import { exportBackupToFile, importBackup, previewBackup, readBackupFile, turnOnWeeklyExport } from "../lib/backup";
+import { BillReminders } from "./BillReminders";
+import { BackupStatus } from "./BackupStatus";
 import identity from "../appIdentity.json";
 
 function currencyName(code: string): string {
@@ -94,12 +96,14 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
         </View>
+        <BillReminders disabled={busy} />
         <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">
           <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Backup &amp; restore</Text>
           <View className="flex-row flex-wrap gap-2">
             <Button className="min-w-[104px] flex-1" label="Export" disabled={busy} onPress={() => void run(exportBackupToFile, "Backup saved", "Could not save backup.")} />
             <Button className="min-w-[104px] flex-1" label="Import" variant="secondary" disabled={busy} onPress={() => void pick()} />
           </View>
+          <BackupStatus disabled={busy} onTurnOn={turnOnWeeklyExport} />
           {receipt && <Text accessibilityRole="alert" className="text-sm text-foreground">Imported records: {receipt}.</Text>}
           {actionError && !pending && <Text accessibilityRole="alert" className="text-sm text-destructive">{actionError}</Text>}
         </View>

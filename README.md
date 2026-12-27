@@ -25,7 +25,17 @@ pnpm run bundle:check
 pnpm start
 ```
 
+## Everyday use
+
+Swipe an expense or payment to the right to mark it paid or unpaid; Undo is offered.
+Long-press the app icon for Add expense. Settings has optional bill reminders: once a
+month, on the day you pick, while bills are unpaid.
+
 ## Backup and restore
+
+Settings shows when the last backup was saved. Weekly auto-export is optional: pick a
+folder, and a copy is saved there when you open the app a week or more after the last
+one. The last two copies are kept.
 
 Settings → Backup & restore → Export saves a plain JSON file. Import shows the
 record counts, then replaces the current records after saving a recovery copy,

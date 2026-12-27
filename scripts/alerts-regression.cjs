@@ -21,7 +21,7 @@ function harness(file, overrides = {}, modules = {}) {
   const state = {}, events = [];
   let cursor = 0, refCursor = 0;
   const emit = kind => (message, options) => { events.push({ kind, message, options }); return events.length; };
-  const toast = Object.assign(emit('info'), Object.fromEntries(['success','error','warning','info'].map(kind => [kind, emit(kind)])));
+  const toast = Object.assign(emit('info'), Object.fromEntries(['success','error','warning','info'].map(kind => [kind, emit(kind)])), { dismiss() {} });
   const react = {
     useState(initial) { const name = stateNames[cursor++]; const value = Object.hasOwn(overrides, name) ? overrides[name] : typeof initial === 'function' ? initial() : initial;
       if (!Object.hasOwn(state, name)) state[name] = value;
@@ -52,6 +52,7 @@ function harness(file, overrides = {}, modules = {}) {
     if (id.endsWith('/autoDeposit')) return {ensureCurrentAutoDeposit:async()=>{},...modules.autoDeposit};
     if (id.endsWith('/savings')) return {isClosingMarkerDescription:()=>false,...modules.savings};
     if (id.endsWith('/AnchoredMenu')) return {AnchoredMenu:'AnchoredMenu',useAnchoredMenu:()=>({triggerRef:{current:null},anchor:null,open(){},close(){}})};
+    if (id.endsWith('/AppAlerts')) return {AppAlerts:'AppAlerts',showUndoAlert:(message,onUndo,duration)=>{events.push({kind:'success',message,undo:onUndo,duration});}};
     if (id.endsWith('.json')) return {title:'Monthly'};
     return new Proxy({}, {get:(_target,key)=>key});
   };
@@ -248,7 +249,9 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
   }).render('AppAlerts').props;
   assert.deepEqual(cutout.positionerStyle, { width: 'auto', left: 48, right: 24 });
   assert.equal(config.toastOptions.textContainerStyle.minWidth, 0);
-  assert.notEqual(config.toastOptions.textContainerStyle.flexDirection, 'row');
+  // Undo sits on the message's line and wraps below it when large text needs the room.
+  assert.equal(config.toastOptions.textContainerStyle.flexDirection, 'row');
+  assert.equal(config.toastOptions.textContainerStyle.flexWrap, 'wrap');
   for(const visible of [true,false]){
     const h=harness('src/components/ui/FormDialog.tsx');const tree=h.render('FormDialog',{title:'Test',visible,onClose(){},children:null});
     assert.equal(nodes(tree).filter(n=>n.type==='AppAlerts').length,visible?1:0);
@@ -419,6 +422,21 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
       const unpaid = plans.reduce((sum, plan) => expectedPlans.has(plan.id) ? sum : sum + plan.payment, 0);
       assert.ok(nodes(list().props.ListFooterComponent).some(node => node.props?.children === `€${unpaid} unpaid`));
     }
+    // Undo restores just the row that was marked, in the list and in storage.
+    {
+      const before = h.state.expenses.map(expense=>[expense.id,expense.paid]);
+      const item = list().props.data.find(expense=>expense.id===3);
+      const row = find(list().props.renderItem({item,index:2}),n=>n.type==='CustomExpenseRow');
+      await row.props.onUpdate(3,{paid:!item.paid});
+      h.events.at(-1).undo(); await settle();
+      assert.deepEqual(writes.at(-1),{id:3,paid:item.paid});
+      assert.deepEqual(h.state.expenses.map(expense=>[expense.id,expense.paid]),before,'Undo restores the expense');
+      const paidBefore = [...h.state.paidRepayments].sort();
+      rows().find(node=>node.props.plan.id===7).props.onToggle(); await settle();
+      h.events.at(-1).undo(); await settle();
+      assert.deepEqual(paymentWrites.at(-1),{id:7,month:'2026-11',paid:paidBefore.includes(7)});
+      assert.deepEqual([...h.state.paidRepayments].sort(),paidBefore,'Undo restores the payment');
+    }
     assert.deepEqual(
       find(list().props.ListHeaderComponent, n => n.type === 'CustomExpensesHeader').props.expenses.map(expense => expense.id),
       [1, 2, 3], 'The expense header receives both paid and unpaid rows',
@@ -466,13 +484,14 @@ async function click(tree,label){find(tree,n=>n.props?.label===label).props.onPr
   }
   for(const fail of [false,true]){
     const budget={id:1,month:'2026-11',income:2400,savings_goal:300};
-    const h=harness('app/(budget)/budget.tsx',{budget,budgetIdRef:1,expensesRef:[sample],loans:{},loading:false,expenses:[sample]},{budget:{removeExpenseWithUndo:async()=>{if(fail)throw Error('disk full');return {expense:sample,month:'2026-11',templates:[]};},restoreDeletedExpense:async()=>sample}});
+    let restoreTries=0; // The first restore fails, then Try again succeeds.
+    const h=harness('app/(budget)/budget.tsx',{budget,budgetIdRef:1,expensesRef:[sample],loans:{},loading:false,expenses:[sample]},{budget:{removeExpenseWithUndo:async()=>{if(fail)throw Error('disk full');return {expense:sample,month:'2026-11',templates:[]};},restoreDeletedExpense:async()=>{if(!restoreTries++)throw Error('disk full');return sample;}}});
     const tree=h.render('default');
     assert.ok(!nodes(tree).some(n=>n.type==='ConfirmDialog'&&/Delete expense/.test(n.props.title)),'Undo replaces the delete confirmation');
     const list=find(tree,n=>n.type==='FlatList');
     find(list.props.renderItem({item:sample,index:0}),n=>n.type==='CustomExpenseRow').props.onRemove(sample.id);await settle();
     if(fail){assert.ok(hasAlert(h,'error','Failed to remove expense.'));assert.equal(h.state.expenses.length,1);}
-    else{const undo=h.events.find(e=>e.message==='Expense deleted');assert.ok(undo);assert.equal(undo.options.duration,10000);assert.equal(h.state.expenses.length,0);undo.options.action.onClick();await settle();assert.ok(hasAlert(h,'success','Expense restored'));assert.equal(h.state.expenses[0].id,1);}
+    else{const undo=h.events.find(e=>e.message==='Expense deleted');assert.ok(undo);assert.equal(undo.duration,10000);assert.equal(h.state.expenses.length,0);undo.undo();await settle();const failed=h.events.find(e=>e.message==='Could not restore expense.');assert.ok(failed,'A failed restore says so');assert.equal(h.state.expenses.length,0);failed.options.action.props.onPress();await settle();assert.ok(hasAlert(h,'success','Expense restored'));assert.equal(h.state.expenses[0].id,1);}
   }
   for(const fail of [false,true]){
     const plan={id:1,name:'Loan',kind:'loan',payment:25};

@@ -32,8 +32,24 @@
     },
     "plugins": [
       "./plugins/withLaunchResources",
+      [
+        "./plugins/withAppShortcuts",
+        {
+          "color": "#3D5A80",
+          "items": [
+          { "id": "add-expense", "label": "Add expense" }
+          ]
+        }
+      ],
       "expo-router",
       "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/branding/monochrome.png",
+          "color": "#3d5a80"
+        }
+      ],
       [
         "expo-font",
         {
