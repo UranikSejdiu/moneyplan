@@ -45,8 +45,6 @@ for (const theme of ["light", "dark"]) {
     const colors = getThemeColors(theme);
     for (const [key, value] of Object.entries(colors)) {
       const [red, green, blue] = rgb(value);
-      // The app's accent is the one colour; its contrast is checked below.
-      if (["primary", "primaryForeground", "ring"].includes(key)) continue;
       if (["deposit", "depositContainer", "withdraw", "withdrawContainer"].includes(key)) continue;
       assert.ok(red === green && green === blue, `${theme}: ${key} must be monochrome`);
     }

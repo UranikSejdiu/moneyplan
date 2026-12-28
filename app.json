@@ -35,7 +35,7 @@
       [
         "./plugins/withAppShortcuts",
         {
-          "color": "#3D5A80",
+          "color": "#000000",
           "items": [
           { "id": "add-expense", "label": "Add expense" }
           ]
